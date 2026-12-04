@@ -3,31 +3,279 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Patient summary | SMART Provider App</title>
+  <title>Patient summary | ID Spark</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem auto; width: 75%; box-sizing: border-box; line-height: 1.45; padding: 0 1rem; }
-    section { margin-top: 1.5rem; }
-    h2 { font-size: 1.1rem; margin-bottom: 0.3rem; }
-    ul { margin: 0.2rem 0 0; padding-left: 1.2rem; }
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #dde3ea;
+      --text: #1b2430;
+      --muted: #5a6778;
+      --accent: #0f62fe;
+      --danger: #b42318;
+      --danger-bg: #fef3f2;
+      --danger-border: #fecdca;
+      --teal: #0e7490;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      margin: 1.5rem auto;
+      width: 75%;
+      line-height: 1.45;
+      padding: 0 1rem 2rem;
+      background: var(--bg);
+      color: var(--text);
+    }
+    h1 { font-size: 1.4rem; margin: 0 0 0.75rem; }
+    h2 {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin: 0 0 0.75rem;
+    }
     button, textarea { font: inherit; }
-    textarea { width: 100%; min-height: 6rem; }
-    .error { color: #8a1f1f; }
-    .muted { color: #444; }
-    .app-header { display: flex; align-items: center; margin-bottom: 1rem; }
-    .app-logo { display: block; height: 7rem; width: auto; max-width: 100%; }
+    textarea { width: 100%; min-height: 5.5rem; margin-top: 0.5rem; }
+    .error { color: var(--danger); }
+    .muted { color: var(--muted); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.15rem;
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    }
+    .app-logo {
+      display: block;
+      height: 7rem;
+      width: auto;
+      max-width: 100%;
+    }
+    .signed-out-header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    /* Dashboard grid */
+    .dashboard {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .row-top {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1.5fr) minmax(0, 1fr);
+      gap: 1rem;
+      align-items: stretch;
+    }
+    .logo-slot {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding-right: 0.25rem;
+    }
+    .provider-tag {
+      margin: 0.4rem 0 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .row-two-col {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 1rem;
+      align-items: stretch;
+    }
+
+    /* Demographics grid */
+    .demo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+      gap: 0.6rem 1rem;
+    }
+    .demo-item-wide {
+      grid-column: 1 / -1;
+    }
+    .demo-label {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .demo-value {
+      font-size: 0.98rem;
+      font-weight: 600;
+    }
+    .demo-name {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    /* Allergies */
+    .allergy-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    .allergy-pill {
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger);
+      border-radius: 6px;
+      padding: 0.4rem 0.65rem;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+    .allergy-empty {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    /* Progress note */
+    .note-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .note-title {
+      font-weight: 600;
+      color: var(--text);
+    }
+    .note-body {
+      margin: 0;
+      white-space: pre-wrap;
+      font-family: inherit;
+      font-size: 0.92rem;
+      line-height: 1.5;
+      max-height: 14rem;
+      overflow-y: auto;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.75rem 0.9rem;
+    }
+
+    /* Fever curve */
+    .chart-wrap {
+      width: 100%;
+    }
+    .chart-wrap svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .chart-legend {
+      display: flex;
+      gap: 1rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 0.4rem;
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 0.3rem;
+      vertical-align: middle;
+    }
+
+    /* Labs table */
+    .labs-scroll {
+      max-height: 18rem;
+      overflow-y: auto;
+    }
+    .labs-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    .labs-table th, .labs-table td {
+      text-align: left;
+      padding: 0.38rem 0.5rem;
+      border-bottom: 1px solid #edf1f5;
+    }
+    .labs-table th {
+      position: sticky;
+      top: 0;
+      background: var(--card);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+    }
+    .labs-val {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .labs-date {
+      color: var(--muted);
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+
+    /* Microbiology & Imaging reports */
+    .report-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .report-item {
+      border-left: 3px solid var(--teal);
+      padding: 0.2rem 0 0.2rem 0.75rem;
+    }
+    .report-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.4rem;
+      align-items: baseline;
+    }
+    .report-name {
+      font-weight: 600;
+      font-size: 0.94rem;
+    }
+    .report-date {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .report-conclusion {
+      margin: 0.25rem 0 0;
+      font-size: 0.88rem;
+      color: #2c3746;
+    }
+
     #qr { display: none; margin-top: 0.75rem; }
+    .footer-actions {
+      margin-top: 0.5rem;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    @media (max-width: 960px) {
+      body { width: 95%; }
+      .row-top, .row-two-col {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
 </head>
 <body>
   <main>
-    <header class="app-header">
-      <img src="./logo.png" alt="ID Spark — A SMART on FHIR App" class="app-logo">
-    </header>
-    <h1>Patient summary</h1>
-
     <section id="signed-out">
+      <header class="signed-out-header">
+        <img src="./logo.png" alt="ID Spark — A SMART on FHIR App" class="app-logo">
+      </header>
+      <h1>Patient summary</h1>
       <p>Sign in as a provider and choose a patient. This app builds an International Patient Summary from the sandbox record, then a SMART Health Link you can scan.</p>
       <ul>
         <li><a href="./launch.html">Sign in</a></li>
@@ -35,23 +283,103 @@
       </ul>
     </section>
 
-    <section id="record" hidden>
-      <p id="provider" class="muted" hidden></p>
-      <h2>Patient</h2>
-      <p id="identity"></p>
+    <section id="record" class="dashboard" hidden>
+      <!-- Row 1: Logo | Demographics | Allergies -->
+      <div class="row-top">
+        <div class="logo-slot">
+          <img src="./logo.png" alt="ID Spark — A SMART on FHIR App" class="app-logo">
+          <p id="provider" class="provider-tag" hidden></p>
+        </div>
 
-      <h2>Problems</h2>
-      <ul id="problems"></ul>
-      <h2>Allergies</h2>
-      <ul id="allergies"></ul>
-      <h2>Medications</h2>
-      <ul id="medications"></ul>
-      <h2>Immunizations</h2>
-      <ul id="immunizations"></ul>
-      <h2>Results</h2>
-      <ul id="results"></ul>
+        <section class="card" aria-label="Patient demographics">
+          <h2>Patient Demographics</h2>
+          <div class="demo-grid">
+            <div class="demo-item-wide">
+              <span class="demo-label">Name</span>
+              <span id="demo-name" class="demo-name">—</span>
+            </div>
+            <div>
+              <span class="demo-label">DOB</span>
+              <span id="demo-dob" class="demo-value">—</span>
+            </div>
+            <div>
+              <span class="demo-label">Age</span>
+              <span id="demo-age" class="demo-value">—</span>
+            </div>
+            <div>
+              <span class="demo-label">Sex</span>
+              <span id="demo-sex" class="demo-value">—</span>
+            </div>
+            <div>
+              <span class="demo-label">Weight</span>
+              <span id="demo-weight" class="demo-value">—</span>
+            </div>
+            <div>
+              <span class="demo-label">BMI</span>
+              <span id="demo-bmi" class="demo-value">—</span>
+            </div>
+            <div>
+              <span class="demo-label">Creatinine Clearance</span>
+              <span id="demo-crcl" class="demo-value">—</span>
+            </div>
+          </div>
+        </section>
 
-      <section>
+        <section class="card" aria-label="Patient allergies">
+          <h2>Allergies</h2>
+          <ul id="allergies" class="allergy-list"></ul>
+        </section>
+      </div>
+
+      <!-- Row 2: Most recent progress note -->
+      <section class="card" aria-label="Most recent progress note">
+        <h2>Most Recent Progress Note</h2>
+        <div id="note-meta" class="note-meta" hidden>
+          <span id="note-title" class="note-title"></span>
+          <span id="note-date"></span>
+        </div>
+        <pre id="note-body" class="note-body">No progress notes recorded.</pre>
+      </section>
+
+      <!-- Row 3: Fever curve (left) | Most recent labs (right) -->
+      <div class="row-two-col">
+        <section class="card" aria-label="Fever curve">
+          <h2>Fever Curve</h2>
+          <div id="fever-chart" class="chart-wrap"></div>
+        </section>
+
+        <section class="card" aria-label="Most recent labs">
+          <h2>Most Recent Labs</h2>
+          <div class="labs-scroll">
+            <table class="labs-table">
+              <thead>
+                <tr>
+                  <th>Test</th>
+                  <th>Result</th>
+                  <th>Collected</th>
+                </tr>
+              </thead>
+              <tbody id="labs-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- Row 4: Microbiology (left) | Imaging (right) -->
+      <div class="row-two-col">
+        <section class="card" aria-label="Microbiology results">
+          <h2>Microbiology Results</h2>
+          <div id="microbiology" class="report-list"></div>
+        </section>
+
+        <section class="card" aria-label="Imaging results">
+          <h2>Imaging Results</h2>
+          <div id="imaging" class="report-list"></div>
+        </section>
+      </div>
+
+      <!-- Row 5: SMART Health Link (bottom) -->
+      <section class="card">
         <h2>SMART Health Link</h2>
         <p class="muted">Creates a SMART Health Link and hosts the encrypted summary on the public SHL demo server so you can scan right away.</p>
         <p><button id="share" type="button">Create health link</button></p>
@@ -60,7 +388,9 @@
         <p id="qr" aria-label="QR code for the SMART Health Link"></p>
       </section>
 
-      <p><a href="./" id="sign-out">Sign out</a></p>
+      <div class="footer-actions">
+        <a href="./" id="sign-out">Sign out</a>
+      </div>
     </section>
 
     <p id="error" class="error" hidden></p>
@@ -89,8 +419,7 @@
       });
     });
 
-    // The sandbox does not implement Patient/$summary. These reads are the
-    // sections of an International Patient Summary, scoped to the selected patient.
+    // Load patient, provider, clinical observations, reports, notes, and IPS sections.
     function loadSummary(client) {
       var id = client.patient && client.patient.id;
       if (!id) {
@@ -99,14 +428,17 @@
       var userRead = client.user && client.user.fhirUser
         ? client.user.read().catch(function () { return null; })
         : Promise.resolve(null);
+
       return Promise.all([
         client.patient.read(),
         userRead,
-        search(client, "Condition", id),
-        search(client, "AllergyIntolerance", id),
-        search(client, "MedicationRequest", id),
-        search(client, "Immunization", id),
-        search(client, "Observation", id)
+        search(client, "Condition", id, 100),
+        search(client, "AllergyIntolerance", id, 100),
+        search(client, "MedicationRequest", id, 100),
+        search(client, "Immunization", id, 100),
+        search(client, "Observation", id, 200),
+        search(client, "DocumentReference", id, 50),
+        search(client, "DiagnosticReport", id, 100)
       ]).then(function (rows) {
         summary = {
           patient: rows[0],
@@ -115,14 +447,16 @@
           allergies: rows[3],
           medications: rows[4],
           immunizations: rows[5],
-          results: rows[6]
+          results: rows[6],
+          documents: rows[7],
+          reports: rows[8]
         };
         return summary;
       });
     }
 
-    function search(client, type, patientId) {
-      return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=20")
+    function search(client, type, patientId, count) {
+      return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=" + (count || 100))
         .then(function (bundle) {
           return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
         })
@@ -132,39 +466,492 @@
     function showSummary(data) {
       document.getElementById("signed-out").hidden = true;
       document.getElementById("record").hidden = false;
+
       if (data.provider) {
         var providerNode = document.getElementById("provider");
         providerNode.textContent = "Signed in as " + formatName(data.provider);
         providerNode.hidden = false;
       }
-      var patient = data.patient;
-      document.getElementById("identity").textContent = [
-        formatName(patient),
-        patient.gender || "gender not recorded",
-        patient.birthDate || "birth date not recorded",
-        formatAge(patient.birthDate)
-      ].join(" · ");
-      fillList("problems", data.problems, function (item) { return codeText(item.code); });
-      fillList("allergies", data.allergies, function (item) { return codeText(item.code); });
-      fillList("medications", data.medications, medicationName);
-      fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); });
-      fillList("results", data.results, resultLine);
+
+      renderDemographics(data.patient, data.results);
+      renderAllergies(data.allergies);
+      renderLatestNote(data.documents);
+      renderFeverCurve(data.results);
+      renderLatestLabs(data.results);
+      renderMicrobiology(data.reports, data.results);
+      renderImaging(data.reports);
     }
 
-    function fillList(id, items, label) {
-      var list = document.getElementById(id);
+    function renderDemographics(patient, observations) {
+      var ageYears = computeAgeYears(patient.birthDate);
+      document.getElementById("demo-name").textContent = formatName(patient);
+      document.getElementById("demo-dob").textContent = patient.birthDate || "Not recorded";
+      document.getElementById("demo-age").textContent = ageYears != null ? ageYears + " yrs" : "Not recorded";
+      document.getElementById("demo-sex").textContent = formatSex(patient.gender);
+
+      var weightObs = latestByCode(observations, ["29463-7"]);
+      var heightObs = latestByCode(observations, ["8302-2"]);
+      var bmiObs = latestByCode(observations, ["39156-5"]);
+      var crclObs = latestByCode(observations, ["2164-2"]);
+      var scrObs = latestByCode(observations, ["2160-0"]);
+
+      var weightKg = extractWeightKg(weightObs);
+      document.getElementById("demo-weight").textContent = weightKg != null ? weightKg.toFixed(1) + " kg" : "Not recorded";
+
+      var bmi = bmiObs && bmiObs.valueQuantity && bmiObs.valueQuantity.value != null
+        ? Number(bmiObs.valueQuantity.value)
+        : computeBmi(weightKg, extractHeightMeters(heightObs));
+      document.getElementById("demo-bmi").textContent = bmi != null ? bmi.toFixed(1) + " kg/m²" : "Not recorded";
+
+      var crclText = "Not recorded";
+      if (crclObs && crclObs.valueQuantity && crclObs.valueQuantity.value != null) {
+        crclText = Number(crclObs.valueQuantity.value).toFixed(0) + " " + (crclObs.valueQuantity.unit || "mL/min");
+      } else if (ageYears != null && weightKg != null && scrObs && scrObs.valueQuantity && scrObs.valueQuantity.value > 0 && (patient.gender === "male" || patient.gender === "female")) {
+        var scr = Number(scrObs.valueQuantity.value);
+        var crcl = ((140 - ageYears) * weightKg) / (72 * scr) * (patient.gender === "female" ? 0.85 : 1);
+        crclText = Math.round(crcl) + " mL/min (CG)";
+      }
+      document.getElementById("demo-crcl").textContent = crclText;
+    }
+
+    function renderAllergies(allergies) {
+      var list = document.getElementById("allergies");
       list.textContent = "";
-      if (!items.length) {
+      if (!allergies.length) {
         var empty = document.createElement("li");
-        empty.textContent = "None recorded";
+        empty.className = "allergy-empty";
+        empty.textContent = "No known allergies recorded";
         list.appendChild(empty);
         return;
       }
-      items.forEach(function (item) {
+      allergies.forEach(function (item) {
         var li = document.createElement("li");
-        li.textContent = label(item) || "Unnamed";
+        li.className = "allergy-pill";
+        var label = codeText(item.code) || "Unnamed allergy";
+        var reactions = Array.isArray(item.reaction)
+          ? item.reaction.map(function (r) {
+              return (r.manifestation || []).map(codeText).filter(Boolean).join(", ");
+            }).filter(Boolean)
+          : [];
+        if (reactions.length) {
+          label += " — " + reactions.join("; ");
+        } else if (item.criticality) {
+          label += " (" + item.criticality + ")";
+        }
+        li.textContent = label;
         list.appendChild(li);
       });
+    }
+
+    function renderLatestNote(documents) {
+      var meta = document.getElementById("note-meta");
+      var titleEl = document.getElementById("note-title");
+      var dateEl = document.getElementById("note-date");
+      var bodyEl = document.getElementById("note-body");
+
+      var notes = (documents || []).slice().sort(function (a, b) {
+        return dateValue(b.date) - dateValue(a.date);
+      });
+      if (!notes.length) {
+        meta.hidden = true;
+        bodyEl.textContent = "No progress notes recorded.";
+        return;
+      }
+
+      var note = notes[0];
+      titleEl.textContent = codeText(note.type) || note.description || "Clinical Note";
+      dateEl.textContent = formatDateTime(note.date);
+      meta.hidden = false;
+
+      var attachment = note.content && note.content[0] && note.content[0].attachment;
+      var text = "";
+      if (attachment && attachment.data) {
+        text = decodeBase64Utf8(attachment.data);
+      }
+      bodyEl.textContent = text || note.description || "Note content unavailable.";
+    }
+
+    function renderFeverCurve(observations) {
+      var holder = document.getElementById("fever-chart");
+      holder.textContent = "";
+
+      var temps = observations
+        .filter(function (o) {
+          return hasLoinc(o, "8310-5") && o.valueQuantity && o.valueQuantity.value != null && obsTime(o);
+        })
+        .map(function (o) {
+          var val = Number(o.valueQuantity.value);
+          var unit = (o.valueQuantity.unit || o.valueQuantity.code || "").toLowerCase();
+          if (unit.indexOf("f") !== -1) {
+            val = (val - 32) * 5 / 9;
+          }
+          return { t: dateValue(obsTime(o)), rawDate: obsTime(o), c: val };
+        })
+        .sort(function (a, b) { return a.t - b.t; });
+
+      if (!temps.length) {
+        var empty = document.createElement("p");
+        empty.className = "muted";
+        empty.textContent = "No body temperature observations recorded.";
+        holder.appendChild(empty);
+        return;
+      }
+
+      var W = 560, H = 220;
+      var pad = { top: 18, right: 20, bottom: 38, left: 46 };
+      var plotW = W - pad.left - pad.right;
+      var plotH = H - pad.top - pad.bottom;
+
+      var minC = Math.min.apply(null, temps.map(function (p) { return p.c; }).concat([36.5]));
+      var maxC = Math.max.apply(null, temps.map(function (p) { return p.c; }).concat([38.5]));
+      minC = Math.floor((minC - 0.2) * 2) / 2;
+      maxC = Math.ceil((maxC + 0.2) * 2) / 2;
+      if (maxC <= minC) maxC = minC + 1;
+
+      var minT = temps[0].t;
+      var maxT = temps[temps.length - 1].t;
+      if (maxT === minT) maxT = minT + 3600000;
+
+      function xOf(t) { return pad.left + ((t - minT) / (maxT - minT)) * plotW; }
+      function yOf(c) { return pad.top + (1 - (c - minC) / (maxC - minC)) * plotH; }
+
+      var svgNS = "http://www.w3.org/2000/svg";
+      var svg = document.createElementNS(svgNS, "svg");
+      svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", "Body temperature fever curve in Celsius");
+
+      // Horizontal grid lines
+      var step = (maxC - minC) <= 2.5 ? 0.5 : 1.0;
+      for (var c = minC; c <= maxC + 0.001; c += step) {
+        var y = yOf(c);
+        var grid = document.createElementNS(svgNS, "line");
+        grid.setAttribute("x1", pad.left);
+        grid.setAttribute("x2", W - pad.right);
+        grid.setAttribute("y1", y.toFixed(1));
+        grid.setAttribute("y2", y.toFixed(1));
+        grid.setAttribute("stroke", "#e5eaf0");
+        grid.setAttribute("stroke-width", "1");
+        svg.appendChild(grid);
+
+        var lbl = document.createElementNS(svgNS, "text");
+        lbl.setAttribute("x", pad.left - 6);
+        lbl.setAttribute("y", (y + 3).toFixed(1));
+        lbl.setAttribute("text-anchor", "end");
+        lbl.setAttribute("font-size", "10");
+        lbl.setAttribute("fill", "#5a6778");
+        lbl.textContent = c.toFixed(1) + "°";
+        svg.appendChild(lbl);
+      }
+
+      // 38.0°C fever threshold line
+      if (38.0 >= minC && 38.0 <= maxC) {
+        var fy = yOf(38.0);
+        var fline = document.createElementNS(svgNS, "line");
+        fline.setAttribute("x1", pad.left);
+        fline.setAttribute("x2", W - pad.right);
+        fline.setAttribute("y1", fy.toFixed(1));
+        fline.setAttribute("y2", fy.toFixed(1));
+        fline.setAttribute("stroke", "#d97706");
+        fline.setAttribute("stroke-width", "1.25");
+        fline.setAttribute("stroke-dasharray", "4 3");
+        svg.appendChild(fline);
+      }
+
+      // Line path
+      var pointsAttr = temps.map(function (p) {
+        return xOf(p.t).toFixed(1) + "," + yOf(p.c).toFixed(1);
+      }).join(" ");
+      var polyline = document.createElementNS(svgNS, "polyline");
+      polyline.setAttribute("fill", "none");
+      polyline.setAttribute("stroke", "#0f62fe");
+      polyline.setAttribute("stroke-width", "2.2");
+      polyline.setAttribute("stroke-linejoin", "round");
+      polyline.setAttribute("stroke-linecap", "round");
+      polyline.setAttribute("points", pointsAttr);
+      svg.appendChild(polyline);
+
+      // Data points + tooltips
+      temps.forEach(function (p) {
+        var circle = document.createElementNS(svgNS, "circle");
+        circle.setAttribute("cx", xOf(p.t).toFixed(1));
+        circle.setAttribute("cy", yOf(p.c).toFixed(1));
+        circle.setAttribute("r", "4");
+        circle.setAttribute("fill", p.c >= 38.0 ? "#b42318" : "#0f62fe");
+        circle.setAttribute("stroke", "#ffffff");
+        circle.setAttribute("stroke-width", "1.5");
+        var tip = document.createElementNS(svgNS, "title");
+        tip.textContent = p.c.toFixed(1) + " °C (" + ((p.c * 9 / 5) + 32).toFixed(1) + " °F) · " + formatDateTime(p.rawDate);
+        circle.appendChild(tip);
+        svg.appendChild(circle);
+      });
+
+      // X-axis start, middle, end labels
+      var tickIndices = temps.length > 2 ? [0, Math.floor(temps.length / 2), temps.length - 1] : [0, temps.length - 1];
+      var seenTick = {};
+      tickIndices.forEach(function (idx) {
+        if (seenTick[idx]) return;
+        seenTick[idx] = true;
+        var p = temps[idx];
+        var xl = document.createElementNS(svgNS, "text");
+        xl.setAttribute("x", xOf(p.t).toFixed(1));
+        xl.setAttribute("y", H - 10);
+        xl.setAttribute("text-anchor", idx === 0 ? "start" : (idx === temps.length - 1 ? "end" : "middle"));
+        xl.setAttribute("font-size", "10");
+        xl.setAttribute("fill", "#5a6778");
+        xl.textContent = formatShortDate(p.rawDate);
+        svg.appendChild(xl);
+      });
+
+      holder.appendChild(svg);
+
+      var legend = document.createElement("div");
+      legend.className = "chart-legend";
+      legend.innerHTML =
+        '<span><span class="legend-dot" style="background:#b42318"></span>Febrile (&ge; 38.0 °C)</span>' +
+        '<span><span class="legend-dot" style="background:#0f62fe"></span>Afebrile (&lt; 38.0 °C)</span>' +
+        '<span>--- 38.0 °C threshold</span>';
+      holder.appendChild(legend);
+    }
+
+    function renderLatestLabs(observations) {
+      var tbody = document.getElementById("labs-body");
+      tbody.textContent = "";
+
+      // Filter to laboratory observations excluding microbiology culture observations (600-7, 6460-0).
+      var labs = observations.filter(function (o) {
+        return hasCategory(o, "laboratory") && !hasLoinc(o, "600-7") && !hasLoinc(o, "6460-0");
+      });
+
+      var latestByTest = {};
+      labs.forEach(function (o) {
+        var key = primaryLoinc(o) || codeText(o.code);
+        if (!key) return;
+        var prev = latestByTest[key];
+        if (!prev || dateValue(obsTime(o)) > dateValue(obsTime(prev))) {
+          latestByTest[key] = o;
+        }
+      });
+
+      var rows = Object.keys(latestByTest).map(function (k) { return latestByTest[k]; })
+        .sort(function (a, b) {
+          var dt = dateValue(obsTime(b)) - dateValue(obsTime(a));
+          if (dt !== 0) return dt;
+          return (codeText(a.code) || "").localeCompare(codeText(b.code) || "");
+        });
+
+      if (!rows.length) {
+        var tr = document.createElement("tr");
+        var td = document.createElement("td");
+        td.colSpan = 3;
+        td.className = "muted";
+        td.textContent = "No laboratory results recorded.";
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      rows.forEach(function (o) {
+        var tr = document.createElement("tr");
+        var tdName = document.createElement("td");
+        tdName.textContent = shortLabName(codeText(o.code) || "Lab");
+        var tdVal = document.createElement("td");
+        tdVal.className = "labs-val";
+        tdVal.textContent = formatObsValue(o);
+        var tdDate = document.createElement("td");
+        tdDate.className = "labs-date";
+        tdDate.textContent = formatShortDate(obsTime(o));
+        tr.appendChild(tdName);
+        tr.appendChild(tdVal);
+        tr.appendChild(tdDate);
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderMicrobiology(reports, observations) {
+      var container = document.getElementById("microbiology");
+      var mbReports = (reports || []).filter(function (r) { return hasCategory(r, "MB"); })
+        .sort(function (a, b) { return dateValue(b.effectiveDateTime || b.issued) - dateValue(a.effectiveDateTime || a.issued); });
+
+      if (mbReports.length) {
+        renderReportList(container, mbReports, "No microbiology results recorded.");
+        return;
+      }
+
+      // Fallback: microbiology culture observations if no DiagnosticReport(MB) exists.
+      var mbObs = (observations || []).filter(function (o) {
+        return hasLoinc(o, "600-7") || hasLoinc(o, "6460-0");
+      }).sort(function (a, b) { return dateValue(obsTime(b)) - dateValue(obsTime(a)); });
+
+      container.textContent = "";
+      if (!mbObs.length) {
+        var empty = document.createElement("p");
+        empty.className = "muted";
+        empty.textContent = "No microbiology results recorded.";
+        container.appendChild(empty);
+        return;
+      }
+      mbObs.forEach(function (o) {
+        appendReportRow(container, codeText(o.code) || "Microbiology", obsTime(o), formatObsValue(o));
+      });
+    }
+
+    function renderImaging(reports) {
+      var container = document.getElementById("imaging");
+      var radReports = (reports || []).filter(function (r) { return hasCategory(r, "RAD"); })
+        .sort(function (a, b) { return dateValue(b.effectiveDateTime || b.issued) - dateValue(a.effectiveDateTime || a.issued); });
+      renderReportList(container, radReports, "No imaging results recorded.");
+    }
+
+    function renderReportList(container, reports, emptyText) {
+      container.textContent = "";
+      if (!reports.length) {
+        var empty = document.createElement("p");
+        empty.className = "muted";
+        empty.textContent = emptyText;
+        container.appendChild(empty);
+        return;
+      }
+      reports.forEach(function (r) {
+        appendReportRow(
+          container,
+          codeText(r.code) || "Diagnostic Report",
+          r.effectiveDateTime || r.issued,
+          r.conclusion || (r.status ? "Status: " + r.status : "No conclusion recorded.")
+        );
+      });
+    }
+
+    function appendReportRow(container, title, dateStr, conclusion) {
+      var item = document.createElement("div");
+      item.className = "report-item";
+
+      var head = document.createElement("div");
+      head.className = "report-head";
+      var nameEl = document.createElement("span");
+      nameEl.className = "report-name";
+      nameEl.textContent = title;
+      var dateEl = document.createElement("span");
+      dateEl.className = "report-date";
+      dateEl.textContent = formatDateTime(dateStr);
+      head.appendChild(nameEl);
+      head.appendChild(dateEl);
+
+      var body = document.createElement("p");
+      body.className = "report-conclusion";
+      body.textContent = conclusion;
+
+      item.appendChild(head);
+      item.appendChild(body);
+      container.appendChild(item);
+    }
+
+    // Helpers
+    function hasCategory(resource, code) {
+      return (resource.category || []).some(function (cat) {
+        return (cat.coding || []).some(function (c) { return c.code === code; });
+      });
+    }
+
+    function primaryLoinc(obs) {
+      var coding = (obs.code && obs.code.coding) || [];
+      for (var i = 0; i < coding.length; i++) {
+        if (coding[i].code) return coding[i].code;
+      }
+      return "";
+    }
+
+    function hasLoinc(obs, code) {
+      return ((obs.code && obs.code.coding) || []).some(function (c) { return c.code === code; });
+    }
+
+    function latestByCode(observations, codes) {
+      var matches = observations.filter(function (o) {
+        return codes.some(function (c) { return hasLoinc(o, c); });
+      }).sort(function (a, b) {
+        return dateValue(obsTime(b)) - dateValue(obsTime(a));
+      });
+      return matches[0] || null;
+    }
+
+    function obsTime(obs) {
+      return obs.effectiveDateTime || obs.issued || "";
+    }
+
+    function dateValue(str) {
+      var t = str ? Date.parse(str) : NaN;
+      return isNaN(t) ? 0 : t;
+    }
+
+    function extractWeightKg(obs) {
+      if (!obs || !obs.valueQuantity || obs.valueQuantity.value == null) return null;
+      var val = Number(obs.valueQuantity.value);
+      var unit = (obs.valueQuantity.unit || obs.valueQuantity.code || "").toLowerCase();
+      if (unit.indexOf("lb") !== -1) return val * 0.45359237;
+      if (unit === "g") return val / 1000;
+      return val;
+    }
+
+    function extractHeightMeters(obs) {
+      if (!obs || !obs.valueQuantity || obs.valueQuantity.value == null) return null;
+      var val = Number(obs.valueQuantity.value);
+      var unit = (obs.valueQuantity.unit || obs.valueQuantity.code || "").toLowerCase();
+      if (unit.indexOf("cm") !== -1) return val / 100;
+      if (unit.indexOf("in") !== -1) return val * 0.0254;
+      return val > 3 ? val / 100 : val;
+    }
+
+    function computeBmi(weightKg, heightM) {
+      if (weightKg == null || heightM == null || heightM <= 0) return null;
+      return weightKg / (heightM * heightM);
+    }
+
+    function formatSex(gender) {
+      if (!gender) return "Not recorded";
+      return gender.charAt(0).toUpperCase() + gender.slice(1);
+    }
+
+    function formatObsValue(obs) {
+      if (obs.valueQuantity && obs.valueQuantity.value != null) {
+        return obs.valueQuantity.value + (obs.valueQuantity.unit ? " " + obs.valueQuantity.unit : "");
+      }
+      if (obs.valueString) return obs.valueString;
+      if (obs.valueCodeableConcept) return codeText(obs.valueCodeableConcept) || "Recorded";
+      return "—";
+    }
+
+    function shortLabName(name) {
+      return name
+        .replace(/\s*\[[^\]]+\]/g, "")
+        .replace(/\s+in\s+(Serum or Plasma|Blood).*$/i, "")
+        .replace(/\s+by\s+Automated count/i, "")
+        .replace(/\s+by\s+Westergren method/i, "")
+        .trim();
+    }
+
+    function formatDateTime(str) {
+      if (!str) return "";
+      var d = new Date(str);
+      if (isNaN(d.getTime())) return str;
+      return d.toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+    }
+
+    function formatShortDate(str) {
+      if (!str) return "";
+      var d = new Date(str);
+      if (isNaN(d.getTime())) return str;
+      return d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    }
+
+    function decodeBase64Utf8(b64) {
+      try {
+        var bin = atob(b64);
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new TextDecoder().decode(bytes);
+      } catch (e) {
+        return "";
+      }
     }
 
     // SMART Health Link: encrypt the IPS, host it on the public SHL demo API,
@@ -288,24 +1075,8 @@
       return (coding && (coding.display || coding.code)) || "";
     }
 
-    function medicationName(resource) {
-      return codeText(resource.medicationCodeableConcept)
-        || (resource.medicationReference && resource.medicationReference.display)
-        || "Medication";
-    }
-
-    function resultLine(resource) {
-      var name = codeText(resource.code) || "Result";
-      var quantity = resource.valueQuantity;
-      if (quantity && quantity.value != null) {
-        return name + ": " + quantity.value + (quantity.unit ? " " + quantity.unit : "");
-      }
-      if (resource.valueString) return name + ": " + resource.valueString;
-      return name;
-    }
-
-    function formatName(patient) {
-      var names = Array.isArray(patient.name) ? patient.name : [];
+    function formatName(person) {
+      var names = Array.isArray(person.name) ? person.name : [];
       var name = names.filter(function (item) { return item.use === "official"; })[0] || names[0];
       if (!name) return "Name not recorded";
       if (name.text) return name.text;
@@ -313,8 +1084,8 @@
       return (given + " " + (name.family || "")).trim() || "Name not recorded";
     }
 
-    function formatAge(birthDate) {
-      if (!birthDate) return "age not recorded";
+    function computeAgeYears(birthDate) {
+      if (!birthDate) return null;
       var parts = birthDate.split("-");
       var year = Number(parts[0]);
       var month = Number(parts[1] || 1) - 1;
@@ -322,7 +1093,7 @@
       var today = new Date();
       var age = today.getFullYear() - year;
       if (today.getMonth() < month || (today.getMonth() === month && today.getDate() < day)) age -= 1;
-      return age + " years";
+      return age;
     }
 
     function base64url(value) {
