@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My summary | SMART Patient App</title>
+  <title>Patient summary | SMART Provider App</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
@@ -20,10 +20,10 @@
 </head>
 <body>
   <main>
-    <h1>My summary</h1>
+    <h1>Patient summary</h1>
 
     <section id="signed-out">
-      <p>Sign in as the patient. This app builds an International Patient Summary from your sandbox record, then a SMART Health Link you can scan.</p>
+      <p>Sign in as a provider and choose a patient. This app builds an International Patient Summary from the sandbox record, then a SMART Health Link you can scan.</p>
       <ul>
         <li><a href="./launch.html">Sign in</a></li>
         <li><a href="./health.html">Health check</a></li>
@@ -31,6 +31,7 @@
     </section>
 
     <section id="record" hidden>
+      <p id="provider" class="muted" hidden></p>
       <h2>Patient</h2>
       <p id="identity"></p>
 
@@ -84,11 +85,18 @@
     });
 
     // The sandbox does not implement Patient/$summary. These reads are the
-    // sections of an International Patient Summary, scoped to the signed-in patient.
+    // sections of an International Patient Summary, scoped to the selected patient.
     function loadSummary(client) {
-      var id = client.patient.id;
+      var id = client.patient && client.patient.id;
+      if (!id) {
+        return Promise.reject(new Error("No patient was selected during sign-in."));
+      }
+      var userRead = client.user && client.user.fhirUser
+        ? client.user.read().catch(function () { return null; })
+        : Promise.resolve(null);
       return Promise.all([
         client.patient.read(),
+        userRead,
         search(client, "Condition", id),
         search(client, "AllergyIntolerance", id),
         search(client, "MedicationRequest", id),
@@ -97,11 +105,12 @@
       ]).then(function (rows) {
         summary = {
           patient: rows[0],
-          problems: rows[1],
-          allergies: rows[2],
-          medications: rows[3],
-          immunizations: rows[4],
-          results: rows[5]
+          provider: rows[1],
+          problems: rows[2],
+          allergies: rows[3],
+          medications: rows[4],
+          immunizations: rows[5],
+          results: rows[6]
         };
         return summary;
       });
@@ -118,6 +127,11 @@
     function showSummary(data) {
       document.getElementById("signed-out").hidden = true;
       document.getElementById("record").hidden = false;
+      if (data.provider) {
+        var providerNode = document.getElementById("provider");
+        providerNode.textContent = "Signed in as " + formatName(data.provider);
+        providerNode.hidden = false;
+      }
       var patient = data.patient;
       document.getElementById("identity").textContent = [
         formatName(patient),
@@ -224,7 +238,7 @@
         subject: { reference: "urn:uuid:" + patient.id },
         date: new Date().toISOString(),
         title: "International Patient Summary",
-        author: [{ display: "SMART Patient App" }],
+        author: [{ display: data.provider ? formatName(data.provider) : "SMART Provider App" }],
         section: [
           section("Problems", "11450-4", problems),
           section("Allergies and intolerances", "48765-2", allergies),
