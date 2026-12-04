@@ -25,7 +25,7 @@ if [[ "$HTTP_CODE" -lt 200 || "$HTTP_CODE" -ge 300 ]]; then
   exit 1
 fi
 
-python3 - "$RESPONSE_FILE" "$FHIR_BASE" <<'PYEOF'
+python - "$RESPONSE_FILE" "$FHIR_BASE" <<'PYEOF'
 import json
 import sys
 
