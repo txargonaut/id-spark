@@ -752,6 +752,144 @@
       }
     },
     {
+      "fullUrl": "urn:uuid:36018a65-efa7-4491-852c-f359e34343d5",
+      "resource": {
+        "resourceType": "Observation",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs",
+                "display": "Vital Signs"
+              }
+            ],
+            "text": "Vital Signs"
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "29463-7",
+              "display": "Body weight"
+            }
+          ],
+          "text": "Body weight"
+        },
+        "subject": {
+          "reference": "urn:uuid:a6538483-6f59-5ac9-aba9-2bfdd5f54e60"
+        },
+        "encounter": {
+          "reference": "urn:uuid:fcc6ac2d-26e5-5b33-808b-c4896feb7116"
+        },
+        "effectiveDateTime": "2026-11-30T08:00:00-08:00",
+        "valueQuantity": {
+          "value": 84.6,
+          "unit": "kg",
+          "system": "http://unitsofmeasure.org",
+          "code": "kg"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "url": "Observation"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:018fb6e2-f27d-46bc-a1ac-7f93064598f6",
+      "resource": {
+        "resourceType": "Observation",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs",
+                "display": "Vital Signs"
+              }
+            ],
+            "text": "Vital Signs"
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8302-2",
+              "display": "Body height"
+            }
+          ],
+          "text": "Body height"
+        },
+        "subject": {
+          "reference": "urn:uuid:a6538483-6f59-5ac9-aba9-2bfdd5f54e60"
+        },
+        "encounter": {
+          "reference": "urn:uuid:fcc6ac2d-26e5-5b33-808b-c4896feb7116"
+        },
+        "effectiveDateTime": "2026-11-30T08:00:00-08:00",
+        "valueQuantity": {
+          "value": 178,
+          "unit": "cm",
+          "system": "http://unitsofmeasure.org",
+          "code": "cm"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "url": "Observation"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:bc2851d5-5836-418b-9f7f-6e2a9599dbab",
+      "resource": {
+        "resourceType": "Observation",
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "vital-signs",
+                "display": "Vital Signs"
+              }
+            ],
+            "text": "Vital Signs"
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "39156-5",
+              "display": "Body mass index (BMI) [Ratio]"
+            }
+          ],
+          "text": "Body mass index (BMI)"
+        },
+        "subject": {
+          "reference": "urn:uuid:a6538483-6f59-5ac9-aba9-2bfdd5f54e60"
+        },
+        "encounter": {
+          "reference": "urn:uuid:fcc6ac2d-26e5-5b33-808b-c4896feb7116"
+        },
+        "effectiveDateTime": "2026-11-30T08:00:00-08:00",
+        "valueQuantity": {
+          "value": 26.7,
+          "unit": "kg/m2",
+          "system": "http://unitsofmeasure.org",
+          "code": "kg/m2"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "url": "Observation"
+      }
+    },
+    {
       "fullUrl": "urn:uuid:f86a1d7c-16e7-56de-9c60-5a0a0731ecc8",
       "resource": {
         "resourceType": "Observation",
