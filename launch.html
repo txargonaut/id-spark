@@ -3,47 +3,60 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sign in | SMART Patient App</title>
+  <title>Launch | SMART Provider App</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 40rem; line-height: 1.45; padding: 0 1rem; }
+    .error { color: #8a1f1f; }
+    code { background: #f3f4f6; padding: 0.15rem 0.35rem; border-radius: 3px; word-break: break-all; }
+  </style>
 </head>
 <body>
   <main>
-    <h1>Starting patient sign-in…</h1>
-    <p>You are leaving this page for the SMART sandbox. Sign in there as the patient, then the sandbox sends you back here.</p>
-    <p id="error"></p>
+    <h1 id="heading">Starting provider EHR launch…</h1>
+    <p id="message">Connecting to the EHR authorization server…</p>
+    <div id="manual-instructions" hidden>
+      <p>This app uses a <strong>Provider EHR SMART launch</strong> and must be started from an EHR or SMART App Launcher (which provides the <code>iss</code> and <code>launch</code> parameters).</p>
+      <p>To test with the SMART Health IT R4 sandbox:</p>
+      <ol>
+        <li>Open the <a href="https://launch.smarthealthit.org/">SMART Health IT Launcher</a>.</li>
+        <li>Select <strong>Provider EHR Launch</strong> and choose a practitioner and patient.</li>
+        <li>Set <strong>App Launch URL</strong> to <code id="launch-url"></code> and click <strong>Launch</strong>.</li>
+      </ol>
+      <p><a href="./">Back to the app</a></p>
+    </div>
+    <p id="error" class="error"></p>
   </main>
   <script>
-    // Patient standalone against the SMART Health IT R4 sandbox.
-    // The sandbox reads the "/sim/..." segment and shows a patient login
-    // because the launch type is patient-standalone (the 3 below).
-    // A different iss on the query string wins, so the SMART Launcher can
-    // still start this same page.
-    var launchOptions = [
-      3, "", "", "AUTO",
-      0, 0, 0,
-      "", "", "", "", "", "", "",
-      0, 1, ""
-    ];
+    // Provider EHR SMART launch.
+    // The EHR (or SMART App Launcher) opens this page with ?iss=<fhir_url>&launch=<token>.
+    // FHIR.oauth2.authorize() reads iss and launch from location.search automatically.
+    var params = new URLSearchParams(location.search);
+    var iss = params.get("iss");
+    var launch = params.get("launch");
 
-    var sandboxIss = "https://launch.smarthealthit.org/v/r4/sim/"
-      + btoa(JSON.stringify(launchOptions)).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_")
-      + "/fhir";
-
-    // authorize() redirects the browser. Code after it does not run
-    // unless the sandbox cannot be reached.
-    FHIR.oauth2.authorize({
-      // Public client. The sandbox does not require a registered secret.
-      clientId: "my_web_app",
-      // launch/patient asks the sandbox to pick the patient during sign-in.
-      scope: "launch/patient openid fhirUser patient/Patient.read patient/AllergyIntolerance.read patient/Condition.read patient/MedicationRequest.read patient/Immunization.read patient/Observation.read",
-      // Must be this app's index.html. fhir-client turns the relative URL
-      // into the full GitHub Pages URL before sending it.
-      redirectUri: "index.html",
-      iss: sandboxIss
-    }).catch(function (error) {
-      document.querySelector("h1").textContent = "Could not start sign-in";
-      document.getElementById("error").textContent = error.message || String(error);
-    });
+    if (!iss || !launch) {
+      document.getElementById("heading").textContent = "EHR launch required";
+      document.getElementById("message").hidden = true;
+      document.getElementById("launch-url").textContent = new URL("launch.html", location.href).href;
+      document.getElementById("manual-instructions").hidden = false;
+    } else {
+      // authorize() redirects the browser. Code after it does not run
+      // unless the authorization server cannot be reached.
+      FHIR.oauth2.authorize({
+        // Public client. The sandbox does not require a registered secret.
+        clientId: "my_web_app",
+        // "launch" requests EHR launch context (patient, practitioner, etc.) using the launch token.
+        scope: "launch openid fhirUser patient/Patient.read patient/AllergyIntolerance.read patient/Condition.read patient/MedicationRequest.read patient/Immunization.read patient/Observation.read",
+        // Must be this app's index.html. fhir-client turns the relative URL
+        // into the full URL before sending it.
+        redirectUri: "index.html"
+      }).catch(function (error) {
+        document.getElementById("heading").textContent = "Could not start EHR launch";
+        document.getElementById("message").hidden = true;
+        document.getElementById("error").textContent = error.message || String(error);
+      });
+    }
   </script>
 </body>
 </html>
