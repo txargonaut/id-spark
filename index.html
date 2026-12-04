@@ -15,11 +15,16 @@
     textarea { width: 100%; min-height: 6rem; }
     .error { color: #8a1f1f; }
     .muted { color: #444; }
+    .app-header { display: flex; align-items: center; margin-bottom: 1rem; }
+    .app-logo { display: block; height: 3.5rem; width: auto; max-width: 100%; }
     #qr { display: none; margin-top: 0.75rem; }
   </style>
 </head>
 <body>
   <main>
+    <header class="app-header">
+      <img src="./logo.png" alt="ID Spark — A SMART on FHIR App" class="app-logo">
+    </header>
     <h1>Patient summary</h1>
 
     <section id="signed-out">
