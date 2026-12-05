@@ -28,7 +28,7 @@ SEARCH_FILE="$(mktemp)"
 RESPONSE_FILE="$(mktemp)"
 trap 'rm -f "$SEARCH_FILE" "$RESPONSE_FILE"' EXIT
 
-PATIENT_IDENT_QUERY="$("$PYTHON_BIN" - "$BUNDLE_PATH" <<'PYEOF'
+PATIENT_IDENT_JSON="$("$PYTHON_BIN" - "$BUNDLE_PATH" <<'PYEOF'
 import json
 import sys
 import urllib.parse
@@ -42,9 +42,11 @@ for entry in bundle.get("entry", []):
         for ident in res.get("identifier", []):
             value = ident.get("value")
             if value:
-                system = ident.get("system", "")
-                token = f"{system}|{value}" if system else value
-                print(urllib.parse.quote(token, safe=""))
+                print(json.dumps({
+                    "system": ident.get("system", ""),
+                    "value": value,
+                    "query": urllib.parse.quote(value, safe=""),
+                }))
                 sys.exit(0)
 
 sys.exit(1)
@@ -53,6 +55,10 @@ PYEOF
   echo "Could not find a Patient identifier in $BUNDLE_PATH" >&2
   exit 1
 }
+
+PATIENT_IDENT_QUERY="$("$PYTHON_BIN" -c 'import json,sys; print(json.loads(sys.argv[1])["query"])' "$PATIENT_IDENT_JSON")"
+PATIENT_IDENT_SYSTEM="$("$PYTHON_BIN" -c 'import json,sys; print(json.loads(sys.argv[1])["system"])' "$PATIENT_IDENT_JSON")"
+PATIENT_IDENT_VALUE="$("$PYTHON_BIN" -c 'import json,sys; print(json.loads(sys.argv[1])["value"])' "$PATIENT_IDENT_JSON")"
 
 echo "Checking if patient already exists on ${FHIR_BASE} ..."
 SEARCH_HTTP_CODE="$(curl -sS -o "$SEARCH_FILE" -w "%{http_code}" \
@@ -65,20 +71,24 @@ if [[ "$SEARCH_HTTP_CODE" -lt 200 || "$SEARCH_HTTP_CODE" -ge 300 ]]; then
   exit 1
 fi
 
-EXISTING_PATIENT_ID="$("$PYTHON_BIN" - "$SEARCH_FILE" <<'PYEOF'
+EXISTING_PATIENT_ID="$("$PYTHON_BIN" - "$SEARCH_FILE" "$PATIENT_IDENT_SYSTEM" "$PATIENT_IDENT_VALUE" <<'PYEOF'
 import json
 import sys
 
-with open(sys.argv[1], "r", encoding="utf-8") as f:
+search_path, expected_system, expected_value = sys.argv[1], sys.argv[2], sys.argv[3]
+with open(search_path, "r", encoding="utf-8") as f:
     data = json.load(f)
 
-entries = data.get("entry", [])
-if entries:
-    patient_id = entries[0].get("resource", {}).get("id", "")
-    if patient_id:
-        print(patient_id)
-        sys.exit(0)
-    print("unknown")
+for entry in data.get("entry", []):
+    res = entry.get("resource", {})
+    if res.get("resourceType") != "Patient":
+        continue
+    for ident in res.get("identifier", []):
+        if ident.get("value") == expected_value and (
+            not expected_system or ident.get("system", "") == expected_system
+        ):
+            print(res.get("id") or "unknown")
+            sys.exit(0)
 PYEOF
 )"
 
