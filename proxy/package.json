@@ -1,0 +1,12 @@
+{
+  "name": "id-spark-gemini-proxy",
+  "version": "1.0.0",
+  "description": "Cloud Run proxy for the Gemini Interactions API used by ID Spark",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

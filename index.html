@@ -231,6 +231,39 @@
       flex-direction: column;
     }
 
+    /* Hospital course summary */
+    .course-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.6rem;
+    }
+    .course-head h2 {
+      margin: 0;
+    }
+    .course-btn {
+      font-size: 0.82rem;
+      padding: 0.28rem 0.65rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .course-btn:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+    .course-body {
+      font-size: 0.94rem;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      color: var(--text);
+    }
+
+    /* Progress note */
     .note-meta {
       display: flex;
       flex-wrap: wrap;
@@ -481,6 +514,15 @@
         </section>
       </div>
 
+      <!-- Hospital course summary (AI-generated) -->
+      <section class="card" aria-label="Hospital course summary">
+        <div class="course-head">
+          <h2>Hospital Course Summary</h2>
+          <button id="course-refresh" class="course-btn" type="button">Regenerate</button>
+        </div>
+        <div id="course-body" class="course-body muted">Preparing hospital course summary…</div>
+      </section>
+
       <!-- Row 2: Clinical notes by hospitalization day -->
       <section class="card" aria-label="Clinical notes">
         <h2>Clinical Notes</h2>
@@ -546,6 +588,10 @@
     <p id="error" class="error" hidden></p>
   </main>
   <script>
+    // Set this to your deployed Cloud Run service URL (e.g. "https://id-spark-gemini-proxy-xxxxx-vp.a.run.app")
+    var GEMINI_PROXY_URL = "YOUR_CLOUD_RUN_URL";
+    var GEMINI_MODEL = "gemini-3.8-flash";
+
     var params = new URLSearchParams(location.search);
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
     var summary = null;
@@ -567,6 +613,10 @@
       createHealthLink(summary).catch(function (error) {
         document.getElementById("share-status").textContent = error.message || String(error);
       });
+    });
+
+    document.getElementById("course-refresh").addEventListener("click", function () {
+      if (summary) generateHospitalCourse(summary);
     });
 
     // Load patient, provider, clinical observations, reports, notes, and IPS sections.
@@ -632,6 +682,137 @@
       renderLatestLabs(data.results);
       renderMicrobiology(data.reports, data.results);
       renderImaging(data.reports);
+      generateHospitalCourse(data);
+    }
+
+    async function generateHospitalCourse(data) {
+      var bodyEl = document.getElementById("course-body");
+      var btn = document.getElementById("course-refresh");
+
+      if (!GEMINI_PROXY_URL || GEMINI_PROXY_URL === "YOUR_CLOUD_RUN_URL") {
+        bodyEl.className = "course-body muted";
+        bodyEl.textContent = "Set GEMINI_PROXY_URL in index.html to your deployed Cloud Run proxy URL to generate the hospital course summary.";
+        return;
+      }
+
+      btn.disabled = true;
+      bodyEl.className = "course-body muted";
+      bodyEl.textContent = "Generating hospital course summary with Gemini…";
+
+      try {
+        var context = buildClinicalContext(data);
+        var response = await fetch(GEMINI_PROXY_URL.replace(/\/+$/, "") + "/v1beta/interactions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: GEMINI_MODEL,
+            store: false,
+            system_instruction: "You are an experienced Infectious Diseases physician writing a concise, clinically accurate hospital course summary for a covering clinician. Synthesize the patient's presentation, key diagnostics (labs, microbiology, imaging), fever/vital trends, antimicrobial/medical therapy, and clinical trajectory. Use plain text with brief section headings or bullet points where helpful. Only state facts present in the provided FHIR data.",
+            input: "Write a coherent hospital course summary using all of the following FHIR data:\n\n" + context
+          })
+        });
+
+        var payload = await response.json().catch(function () { return {}; });
+        if (!response.ok) {
+          var errMsg = (payload.error && (payload.error.message || payload.error)) || ("HTTP " + response.status);
+          throw new Error(errMsg);
+        }
+
+        var text = extractInteractionText(payload);
+        if (!text) {
+          throw new Error("Gemini returned an empty response.");
+        }
+
+        bodyEl.className = "course-body";
+        bodyEl.textContent = text.trim();
+      } catch (error) {
+        bodyEl.className = "course-body error";
+        bodyEl.textContent = "Could not generate hospital course summary: " + (error.message || String(error));
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function buildClinicalContext(data) {
+      var sections = [];
+      var p = data.patient || {};
+      sections.push("PATIENT: " + formatName(p) + ", " + formatSex(p.gender) + ", DOB " + (p.birthDate || "unknown") + " (age " + (computeAgeYears(p.birthDate) != null ? computeAgeYears(p.birthDate) : "unknown") + ")");
+
+      sections.push("ALLERGIES:\n" + (data.allergies.length
+        ? data.allergies.map(function (a) { return "- " + (codeText(a.code) || "Unnamed") + (a.criticality ? " (" + a.criticality + ")" : ""); }).join("\n")
+        : "- None recorded"));
+
+      sections.push("PROBLEMS / CONDITIONS:\n" + (data.problems.length
+        ? data.problems.map(function (c) { return "- " + (codeText(c.code) || "Unnamed") + (c.clinicalStatus ? " [" + codeText(c.clinicalStatus) + "]" : ""); }).join("\n")
+        : "- None recorded"));
+
+      sections.push("MEDICATIONS:\n" + (data.medications.length
+        ? data.medications.map(function (m) {
+            var name = codeText(m.medicationCodeableConcept) || (m.medicationReference && m.medicationReference.display) || "Medication";
+            var dose = m.dosageInstruction && m.dosageInstruction[0] && m.dosageInstruction[0].text ? " — " + m.dosageInstruction[0].text : "";
+            return "- " + name + (m.status ? " (" + m.status + ")" : "") + dose;
+          }).join("\n")
+        : "- None recorded"));
+
+      sections.push("IMMUNIZATIONS:\n" + (data.immunizations.length
+        ? data.immunizations.map(function (im) { return "- " + (codeText(im.vaccineCode) || "Vaccine") + (im.occurrenceDateTime ? " (" + im.occurrenceDateTime + ")" : ""); }).join("\n")
+        : "- None recorded"));
+
+      var sortedObs = (data.results || []).slice().sort(function (a, b) { return dateValue(obsTime(a)) - dateValue(obsTime(b)); });
+      sections.push("OBSERVATIONS (VITALS & LABS):\n" + (sortedObs.length
+        ? sortedObs.map(function (o) { return "- [" + obsTime(o) + "] " + (codeText(o.code) || "Observation") + ": " + formatObsValue(o); }).join("\n")
+        : "- None recorded"));
+
+      var sortedReports = (data.reports || []).slice().sort(function (a, b) {
+        return dateValue(a.effectiveDateTime || a.issued) - dateValue(b.effectiveDateTime || b.issued);
+      });
+      sections.push("DIAGNOSTIC REPORTS (MICROBIOLOGY & IMAGING):\n" + (sortedReports.length
+        ? sortedReports.map(function (r) {
+            return "- [" + (r.effectiveDateTime || r.issued || "") + "] " + (codeText(r.code) || "Report") + ": " + (r.conclusion || r.status || "No conclusion");
+          }).join("\n")
+        : "- None recorded"));
+
+      var sortedDocs = (data.documents || []).slice().sort(function (a, b) { return dateValue(a.date) - dateValue(b.date); });
+      sections.push("CLINICAL NOTES:\n" + (sortedDocs.length
+        ? sortedDocs.map(function (d) {
+            var att = d.content && d.content[0] && d.content[0].attachment;
+            var txt = att && att.data ? decodeBase64Utf8(att.data) : (d.description || "");
+            return "--- " + (codeText(d.type) || d.description || "Note") + " (" + (d.date || "") + ") ---\n" + txt;
+          }).join("\n\n")
+        : "- None recorded"));
+
+      return sections.join("\n\n");
+    }
+
+    function extractInteractionText(payload) {
+      if (!payload) return "";
+      if (typeof payload.output_text === "string" && payload.output_text) return payload.output_text;
+
+      var parts = [];
+      if (Array.isArray(payload.steps)) {
+        payload.steps.forEach(function (step) {
+          if (step && step.type === "model_output" && Array.isArray(step.content)) {
+            step.content.forEach(function (c) {
+              if (c && c.type === "text" && c.text) parts.push(c.text);
+            });
+          }
+        });
+        if (!parts.length) {
+          payload.steps.forEach(function (step) {
+            if (step && Array.isArray(step.content)) {
+              step.content.forEach(function (c) {
+                if (c && c.type === "text" && c.text) parts.push(c.text);
+              });
+            }
+          });
+        }
+      }
+      if (!parts.length && Array.isArray(payload.outputs)) {
+        payload.outputs.forEach(function (o) {
+          if (o && o.type === "text" && o.text) parts.push(o.text);
+        });
+      }
+      return parts.join("\n");
     }
 
     function renderDemographics(patient, observations) {
