@@ -1,4 +1,4 @@
-name: Upload Test Patient
+name: upload-test-patient
 
 on:
   schedule:
