@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -19,8 +20,15 @@
       --danger-border: #fecdca;
       --teal: #0e7490;
     }
-    * { box-sizing: border-box; }
-    [hidden] { display: none !important; }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
     body {
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       margin: 1.5rem auto;
@@ -30,7 +38,12 @@
       background: var(--bg);
       color: var(--text);
     }
-    h1 { font-size: 1.4rem; margin: 0 0 0.75rem; }
+
+    h1 {
+      font-size: 1.4rem;
+      margin: 0 0 0.75rem;
+    }
+
     h2 {
       font-size: 0.9rem;
       text-transform: uppercase;
@@ -38,10 +51,26 @@
       color: var(--muted);
       margin: 0 0 0.75rem;
     }
-    button, textarea { font: inherit; }
-    textarea { width: 100%; min-height: 5.5rem; margin-top: 0.5rem; }
-    .error { color: var(--danger); }
-    .muted { color: var(--muted); }
+
+    button,
+    textarea {
+      font: inherit;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 5.5rem;
+      margin-top: 0.5rem;
+    }
+
+    .error {
+      color: var(--danger);
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -49,12 +78,14 @@
       padding: 1rem 1.15rem;
       box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
     }
+
     .app-logo {
       display: block;
       height: 7rem;
       width: auto;
       max-width: 100%;
     }
+
     .signed-out-header {
       display: flex;
       align-items: center;
@@ -67,23 +98,27 @@
       flex-direction: column;
       gap: 1rem;
     }
+
     .row-top {
       display: grid;
       grid-template-columns: auto minmax(0, 1.5fr) minmax(0, 1fr);
       gap: 1rem;
       align-items: stretch;
     }
+
     .logo-slot {
       display: flex;
       flex-direction: column;
       justify-content: center;
       padding-right: 0.25rem;
     }
+
     .provider-tag {
       margin: 0.4rem 0 0;
       font-size: 0.82rem;
       color: var(--muted);
     }
+
     .row-two-col {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -97,18 +132,22 @@
       grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
       gap: 0.6rem 1rem;
     }
+
     .demo-item-wide {
       grid-column: 1 / -1;
     }
+
     .demo-label {
       display: block;
       font-size: 0.75rem;
       color: var(--muted);
     }
+
     .demo-value {
       font-size: 0.98rem;
       font-weight: 600;
     }
+
     .demo-name {
       font-size: 1.15rem;
       font-weight: 700;
@@ -123,6 +162,7 @@
       flex-direction: column;
       gap: 0.45rem;
     }
+
     .allergy-pill {
       background: var(--danger-bg);
       border: 1px solid var(--danger-border);
@@ -132,32 +172,117 @@
       font-size: 0.9rem;
       font-weight: 500;
     }
+
     .allergy-empty {
       color: var(--muted);
       font-size: 0.92rem;
     }
 
-    /* Progress note */
+    /* Clinical notes with hospitalization day tabs */
+    .notes-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.6rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .notes-tab {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.35rem;
+      padding: 0.38rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #f8fafc;
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .notes-tab:hover {
+      background: #eef3f8;
+      color: var(--text);
+    }
+
+    .notes-tab[aria-selected="true"] {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .notes-tab-date {
+      font-weight: 400;
+      font-size: 0.78rem;
+      opacity: 0.85;
+    }
+
+    .notes-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .note-entry {
+      display: flex;
+      flex-direction: column;
+    }
+
     .note-meta {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
+      align-items: center;
       gap: 0.5rem;
-      margin-bottom: 0.5rem;
+      margin-bottom: 0.45rem;
       font-size: 0.88rem;
       color: var(--muted);
     }
+
+    .note-title-wrap {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .note-badge {
+      display: inline-block;
+      padding: 0.12rem 0.48rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      background: #e8f1ff;
+      color: #0b4ec2;
+    }
+
+    .note-badge-hp {
+      background: #ecfdf3;
+      color: #067647;
+    }
+
+    .note-badge-consult {
+      background: #ecfeff;
+      color: var(--teal);
+    }
+
     .note-title {
       font-weight: 600;
       color: var(--text);
     }
+
     .note-body {
       margin: 0;
       white-space: pre-wrap;
       font-family: inherit;
       font-size: 0.92rem;
       line-height: 1.5;
-      max-height: 14rem;
+      max-height: 16rem;
       overflow-y: auto;
       background: #f8fafc;
       border: 1px solid var(--border);
@@ -169,11 +294,13 @@
     .chart-wrap {
       width: 100%;
     }
+
     .chart-wrap svg {
       width: 100%;
       height: auto;
       display: block;
     }
+
     .chart-legend {
       display: flex;
       gap: 1rem;
@@ -181,6 +308,7 @@
       color: var(--muted);
       margin-top: 0.4rem;
     }
+
     .legend-dot {
       display: inline-block;
       width: 8px;
@@ -195,16 +323,20 @@
       max-height: 18rem;
       overflow-y: auto;
     }
+
     .labs-table {
       width: 100%;
       border-collapse: collapse;
       font-size: 0.88rem;
     }
-    .labs-table th, .labs-table td {
+
+    .labs-table th,
+    .labs-table td {
       text-align: left;
       padding: 0.38rem 0.5rem;
       border-bottom: 1px solid #edf1f5;
     }
+
     .labs-table th {
       position: sticky;
       top: 0;
@@ -214,10 +346,12 @@
       letter-spacing: 0.03em;
       color: var(--muted);
     }
+
     .labs-val {
       font-weight: 600;
       white-space: nowrap;
     }
+
     .labs-date {
       color: var(--muted);
       font-size: 0.8rem;
@@ -230,10 +364,12 @@
       flex-direction: column;
       gap: 0.75rem;
     }
+
     .report-item {
       border-left: 3px solid var(--teal);
       padding: 0.2rem 0 0.2rem 0.75rem;
     }
+
     .report-head {
       display: flex;
       flex-wrap: wrap;
@@ -241,21 +377,28 @@
       gap: 0.4rem;
       align-items: baseline;
     }
+
     .report-name {
       font-weight: 600;
       font-size: 0.94rem;
     }
+
     .report-date {
       font-size: 0.8rem;
       color: var(--muted);
     }
+
     .report-conclusion {
       margin: 0.25rem 0 0;
       font-size: 0.88rem;
       color: #2c3746;
     }
 
-    #qr { display: none; margin-top: 0.75rem; }
+    #qr {
+      display: none;
+      margin-top: 0.75rem;
+    }
+
     .footer-actions {
       margin-top: 0.5rem;
       display: flex;
@@ -263,13 +406,18 @@
     }
 
     @media (max-width: 960px) {
-      body { width: 95%; }
-      .row-top, .row-two-col {
+      body {
+        width: 95%;
+      }
+
+      .row-top,
+      .row-two-col {
         grid-template-columns: 1fr;
       }
     }
   </style>
 </head>
+
 <body>
   <main>
     <section id="signed-out">
@@ -277,7 +425,8 @@
         <img src="./logo.png" alt="ID Spark — A SMART on FHIR App" class="app-logo">
       </header>
       <h1>Patient summary</h1>
-      <p>Sign in as a provider and choose a patient. This app builds an International Patient Summary from the sandbox record, then a SMART Health Link you can scan.</p>
+      <p>Sign in as a provider and choose a patient. This app builds an International Patient Summary from the sandbox
+        record, then a SMART Health Link you can scan.</p>
       <ul>
         <li><a href="./launch.html">Sign in</a></li>
         <li><a href="./health.html">Health check</a></li>
@@ -332,14 +481,13 @@
         </section>
       </div>
 
-      <!-- Row 2: Most recent progress note -->
-      <section class="card" aria-label="Most recent progress note">
-        <h2>Most Recent Progress Note</h2>
-        <div id="note-meta" class="note-meta" hidden>
-          <span id="note-title" class="note-title"></span>
-          <span id="note-date"></span>
+      <!-- Row 2: Clinical notes by hospitalization day -->
+      <section class="card" aria-label="Clinical notes">
+        <h2>Clinical Notes</h2>
+        <div id="notes-tabs" class="notes-tabs" role="tablist" aria-label="Hospitalization days" hidden></div>
+        <div id="notes-panel" class="notes-panel" role="tabpanel">
+          <p class="muted">No clinical notes recorded.</p>
         </div>
-        <pre id="note-body" class="note-body">No progress notes recorded.</pre>
       </section>
 
       <!-- Row 3: Fever curve (left) | Most recent labs (right) -->
@@ -382,7 +530,8 @@
       <!-- Row 5: SMART Health Link (bottom) -->
       <section class="card">
         <h2>SMART Health Link</h2>
-        <p class="muted">Creates a SMART Health Link and hosts the encrypted summary on the public SHL demo server so you can scan right away.</p>
+        <p class="muted">Creates a SMART Health Link and hosts the encrypted summary on the public SHL demo server so
+          you can scan right away.</p>
         <p><button id="share" type="button">Create health link</button></p>
         <p id="share-status" class="muted"></p>
         <textarea id="share-link" hidden readonly></textarea>
@@ -439,7 +588,8 @@
         search(client, "Immunization", id, 100),
         search(client, "Observation", id, 200),
         search(client, "DocumentReference", id, 50),
-        search(client, "DiagnosticReport", id, 100)
+        search(client, "DiagnosticReport", id, 100),
+        search(client, "Encounter", id, 50)
       ]).then(function (rows) {
         summary = {
           patient: rows[0],
@@ -450,7 +600,8 @@
           immunizations: rows[5],
           results: rows[6],
           documents: rows[7],
-          reports: rows[8]
+          reports: rows[8],
+          encounters: rows[9]
         };
         return summary;
       });
@@ -476,7 +627,7 @@
 
       renderDemographics(data.patient, data.results);
       renderAllergies(data.allergies);
-      renderLatestNote(data.documents);
+      renderClinicalNotes(data.documents, data.encounters);
       renderFeverCurve(data.results);
       renderLatestLabs(data.results);
       renderMicrobiology(data.reports, data.results);
@@ -531,8 +682,8 @@
         var label = codeText(item.code) || "Unnamed allergy";
         var reactions = Array.isArray(item.reaction)
           ? item.reaction.map(function (r) {
-              return (r.manifestation || []).map(codeText).filter(Boolean).join(", ");
-            }).filter(Boolean)
+            return (r.manifestation || []).map(codeText).filter(Boolean).join(", ");
+          }).filter(Boolean)
           : [];
         if (reactions.length) {
           label += " — " + reactions.join("; ");
@@ -544,32 +695,224 @@
       });
     }
 
-    function renderLatestNote(documents) {
-      var meta = document.getElementById("note-meta");
-      var titleEl = document.getElementById("note-title");
-      var dateEl = document.getElementById("note-date");
-      var bodyEl = document.getElementById("note-body");
+    function renderClinicalNotes(documents, encounters) {
+      var tabsEl = document.getElementById("notes-tabs");
+      var panelEl = document.getElementById("notes-panel");
+      tabsEl.textContent = "";
+      panelEl.textContent = "";
 
       var notes = (documents || []).slice().sort(function (a, b) {
-        return dateValue(b.date) - dateValue(a.date);
+        return dateValue(a.date) - dateValue(b.date);
       });
+
       if (!notes.length) {
-        meta.hidden = true;
-        bodyEl.textContent = "No progress notes recorded.";
+        tabsEl.hidden = true;
+        var empty = document.createElement("p");
+        empty.className = "muted";
+        empty.textContent = "No clinical notes recorded.";
+        panelEl.appendChild(empty);
         return;
       }
 
-      var note = notes[0];
-      titleEl.textContent = codeText(note.type) || note.description || "Clinical Note";
-      dateEl.textContent = formatDateTime(note.date);
-      meta.hidden = false;
+      var notesByDay = {};
+      var dayKeys = [];
+      notes.forEach(function (note) {
+        var key = calendarDayKey(note.date) || "undated";
+        if (!notesByDay[key]) {
+          notesByDay[key] = [];
+          dayKeys.push(key);
+        }
+        notesByDay[key].push(note);
+      });
 
-      var attachment = note.content && note.content[0] && note.content[0].attachment;
-      var text = "";
-      if (attachment && attachment.data) {
-        text = decodeBase64Utf8(attachment.data);
+      var datedKeys = dayKeys.filter(function (k) { return k !== "undated"; }).sort();
+      var startKey = findHospitalStartKey(encounters) || datedKeys[0];
+      var endKey = datedKeys.length ? datedKeys[datedKeys.length - 1] : startKey;
+      if (startKey && datedKeys.length && datedKeys[0] < startKey) {
+        startKey = datedKeys[0];
       }
-      bodyEl.textContent = text || note.description || "Note content unavailable.";
+
+      var days = [];
+      if (startKey && endKey) {
+        var totalDays = diffCalendarDays(startKey, endKey) + 1;
+        for (var i = 0; i < totalDays; i++) {
+          var key = addCalendarDays(startKey, i);
+          days.push({
+            key: key,
+            label: "Day " + (i + 1),
+            dateLabel: formatTabDate(key),
+            notes: notesByDay[key] || []
+          });
+        }
+      }
+      if (notesByDay.undated) {
+        days.push({
+          key: "undated",
+          label: "Undated",
+          dateLabel: "",
+          notes: notesByDay.undated
+        });
+      }
+
+      // Default to the most recent day with notes (or the last day).
+      var activeIndex = days.length - 1;
+      for (var j = days.length - 1; j >= 0; j--) {
+        if (days[j].notes.length) {
+          activeIndex = j;
+          break;
+        }
+      }
+
+      tabsEl.hidden = false;
+
+      function selectDay(idx) {
+        activeIndex = idx;
+        var buttons = tabsEl.querySelectorAll(".notes-tab");
+        for (var b = 0; b < buttons.length; b++) {
+          buttons[b].setAttribute("aria-selected", b === idx ? "true" : "false");
+        }
+        renderDayNotes(panelEl, days[idx]);
+      }
+
+      days.forEach(function (day, idx) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "notes-tab";
+        btn.setAttribute("role", "tab");
+        btn.setAttribute("aria-selected", idx === activeIndex ? "true" : "false");
+
+        var daySpan = document.createElement("span");
+        daySpan.textContent = day.label;
+        btn.appendChild(daySpan);
+
+        if (day.dateLabel) {
+          var dateSpan = document.createElement("span");
+          dateSpan.className = "notes-tab-date";
+          dateSpan.textContent = day.dateLabel;
+          btn.appendChild(dateSpan);
+        }
+
+        btn.addEventListener("click", function () { selectDay(idx); });
+        tabsEl.appendChild(btn);
+      });
+
+      selectDay(activeIndex);
+    }
+
+    function renderDayNotes(panelEl, day) {
+      panelEl.textContent = "";
+      if (!day || !day.notes.length) {
+        var empty = document.createElement("p");
+        empty.className = "muted";
+        empty.textContent = "No notes recorded for this day.";
+        panelEl.appendChild(empty);
+        return;
+      }
+
+      day.notes.forEach(function (note) {
+        var entry = document.createElement("article");
+        entry.className = "note-entry";
+
+        var meta = document.createElement("div");
+        meta.className = "note-meta";
+
+        var titleWrap = document.createElement("span");
+        titleWrap.className = "note-title-wrap";
+
+        var badgeInfo = classifyNote(note);
+        if (badgeInfo) {
+          var badge = document.createElement("span");
+          badge.className = "note-badge" + (badgeInfo.cls ? " " + badgeInfo.cls : "");
+          badge.textContent = badgeInfo.label;
+          titleWrap.appendChild(badge);
+        }
+
+        var titleEl = document.createElement("span");
+        titleEl.className = "note-title";
+        titleEl.textContent = codeText(note.type) || note.description || "Clinical Note";
+        titleWrap.appendChild(titleEl);
+
+        var dateEl = document.createElement("span");
+        dateEl.textContent = formatDateTime(note.date);
+
+        meta.appendChild(titleWrap);
+        meta.appendChild(dateEl);
+
+        var bodyEl = document.createElement("pre");
+        bodyEl.className = "note-body";
+        var attachment = note.content && note.content[0] && note.content[0].attachment;
+        var text = attachment && attachment.data ? decodeBase64Utf8(attachment.data) : "";
+        bodyEl.textContent = text || note.description || "Note content unavailable.";
+
+        entry.appendChild(meta);
+        entry.appendChild(bodyEl);
+        panelEl.appendChild(entry);
+      });
+    }
+
+    function findHospitalStartKey(encounters) {
+      var list = (encounters || []).filter(function (e) { return e && e.period && e.period.start; });
+      if (!list.length) return "";
+      var inpatient = list.filter(function (e) {
+        return e.class && e.class.code === "IMP";
+      });
+      var pool = inpatient.length ? inpatient : list;
+      pool.sort(function (a, b) {
+        return dateValue(b.period.start) - dateValue(a.period.start);
+      });
+      return calendarDayKey(pool[0].period.start);
+    }
+
+    function classifyNote(note) {
+      var coding = (note.type && note.type.coding) || [];
+      var code = coding[0] && coding[0].code;
+      var text = (codeText(note.type) + " " + (note.description || "")).toLowerCase();
+      if (code === "34117-2" || text.indexOf("history and physical") !== -1 || text.indexOf("h&p") !== -1) {
+        return { label: "H&P", cls: "note-badge-hp" };
+      }
+      if (code === "11488-4" || text.indexOf("consult") !== -1) {
+        return { label: "Consult", cls: "note-badge-consult" };
+      }
+      if (code === "11506-3" || text.indexOf("progress") !== -1) {
+        return { label: "Progress Note", cls: "" };
+      }
+      if (code === "18842-5" || text.indexOf("discharge") !== -1) {
+        return { label: "Discharge", cls: "" };
+      }
+      return null;
+    }
+
+    function calendarDayKey(str) {
+      if (!str) return "";
+      var m = /^(\d{4}-\d{2}-\d{2})/.exec(str);
+      if (m) return m[1];
+      var d = new Date(str);
+      if (isNaN(d.getTime())) return "";
+      var y = d.getFullYear();
+      var mo = String(d.getMonth() + 1).padStart(2, "0");
+      var da = String(d.getDate()).padStart(2, "0");
+      return y + "-" + mo + "-" + da;
+    }
+
+    function addCalendarDays(dayKey, offset) {
+      var parts = dayKey.split("-");
+      var d = new Date(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]) + offset));
+      return d.toISOString().slice(0, 10);
+    }
+
+    function diffCalendarDays(startKey, endKey) {
+      var a = startKey.split("-");
+      var b = endKey.split("-");
+      var t1 = Date.UTC(Number(a[0]), Number(a[1]) - 1, Number(a[2]));
+      var t2 = Date.UTC(Number(b[0]), Number(b[1]) - 1, Number(b[2]));
+      return Math.max(0, Math.round((t2 - t1) / 86400000));
+    }
+
+    function formatTabDate(dayKey) {
+      var parts = dayKey.split("-");
+      if (parts.length !== 3) return dayKey;
+      var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
     }
 
     function renderFeverCurve(observations) {
@@ -1111,4 +1454,5 @@
     }
   </script>
 </body>
+
 </html>

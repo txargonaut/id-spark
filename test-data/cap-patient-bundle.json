@@ -924,7 +924,7 @@
         },
         "effectiveDateTime": "2026-11-30T08:00:00-08:00",
         "valueQuantity": {
-          "value": 39.2,
+          "value": 38.7,
           "unit": "Cel",
           "system": "http://unitsofmeasure.org",
           "code": "Cel"
@@ -1186,7 +1186,7 @@
         },
         "effectiveDateTime": "2026-11-30T16:00:00-08:00",
         "valueQuantity": {
-          "value": 39.0,
+          "value": 37.2,
           "unit": "Cel",
           "system": "http://unitsofmeasure.org",
           "code": "Cel"
@@ -1448,7 +1448,7 @@
         },
         "effectiveDateTime": "2026-12-01T00:00:00-08:00",
         "valueQuantity": {
-          "value": 38.7,
+          "value": 38.5,
           "unit": "Cel",
           "system": "http://unitsofmeasure.org",
           "code": "Cel"
@@ -1710,7 +1710,7 @@
         },
         "effectiveDateTime": "2026-12-01T08:00:00-08:00",
         "valueQuantity": {
-          "value": 38.4,
+          "value": 37.3,
           "unit": "Cel",
           "system": "http://unitsofmeasure.org",
           "code": "Cel"
@@ -1972,7 +1972,7 @@
         },
         "effectiveDateTime": "2026-12-01T16:00:00-08:00",
         "valueQuantity": {
-          "value": 38.1,
+          "value": 38.2,
           "unit": "Cel",
           "system": "http://unitsofmeasure.org",
           "code": "Cel"
@@ -2234,7 +2234,7 @@
         },
         "effectiveDateTime": "2026-12-02T00:00:00-08:00",
         "valueQuantity": {
-          "value": 37.9,
+          "value": 37.1,
           "unit": "Cel",
           "system": "http://unitsofmeasure.org",
           "code": "Cel"
@@ -2496,7 +2496,7 @@
         },
         "effectiveDateTime": "2026-12-02T08:00:00-08:00",
         "valueQuantity": {
-          "value": 37.6,
+          "value": 36.9,
           "unit": "Cel",
           "system": "http://unitsofmeasure.org",
           "code": "Cel"
@@ -2758,7 +2758,7 @@
         },
         "effectiveDateTime": "2026-12-02T16:00:00-08:00",
         "valueQuantity": {
-          "value": 37.4,
+          "value": 37.2,
           "unit": "Cel",
           "system": "http://unitsofmeasure.org",
           "code": "Cel"
@@ -3020,7 +3020,7 @@
         },
         "effectiveDateTime": "2026-12-03T00:00:00-08:00",
         "valueQuantity": {
-          "value": 37.1,
+          "value": 36.7,
           "unit": "Cel",
           "system": "http://unitsofmeasure.org",
           "code": "Cel"
@@ -3282,7 +3282,7 @@
         },
         "effectiveDateTime": "2026-12-03T08:00:00-08:00",
         "valueQuantity": {
-          "value": 36.9,
+          "value": 36.8,
           "unit": "Cel",
           "system": "http://unitsofmeasure.org",
           "code": "Cel"
@@ -3544,7 +3544,7 @@
         },
         "effectiveDateTime": "2026-12-03T16:00:00-08:00",
         "valueQuantity": {
-          "value": 36.8,
+          "value": 37.0,
           "unit": "Cel",
           "system": "http://unitsofmeasure.org",
           "code": "Cel"
