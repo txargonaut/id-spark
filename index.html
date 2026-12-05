@@ -240,9 +240,11 @@
       gap: 0.5rem;
       margin-bottom: 0.6rem;
     }
+
     .course-head h2 {
       margin: 0;
     }
+
     .course-btn {
       font-size: 0.82rem;
       padding: 0.28rem 0.65rem;
@@ -252,10 +254,12 @@
       color: var(--text);
       cursor: pointer;
     }
+
     .course-btn:disabled {
       opacity: 0.55;
       cursor: default;
     }
+
     .course-body {
       font-size: 0.94rem;
       line-height: 1.55;
@@ -707,7 +711,7 @@
           body: JSON.stringify({
             model: GEMINI_MODEL,
             store: false,
-            system_instruction: "You are an experienced Infectious Diseases physician writing a concise, clinically accurate hospital course summary for a covering clinician. Synthesize the patient's presentation, key diagnostics (labs, microbiology, imaging), fever/vital trends, antimicrobial/medical therapy, and clinical trajectory. Use plain text with brief section headings or bullet points where helpful. Only state facts present in the provided FHIR data.",
+            system_instruction: "You are an experienced Infectious Diseases physician writing a concise, clinically accurate hospital course summary in preparation for doing a consult. Synthesize the patient's presentation, key diagnostics (labs, microbiology, imaging), fever/vital trends, antimicrobial/medical therapy, and clinical trajectory. Use plain text to output 1-2 paragraphs in narrative form. Only state facts present in the provided FHIR data.",
             input: "Write a coherent hospital course summary using all of the following FHIR data:\n\n" + context
           })
         });
@@ -748,10 +752,10 @@
 
       sections.push("MEDICATIONS:\n" + (data.medications.length
         ? data.medications.map(function (m) {
-            var name = codeText(m.medicationCodeableConcept) || (m.medicationReference && m.medicationReference.display) || "Medication";
-            var dose = m.dosageInstruction && m.dosageInstruction[0] && m.dosageInstruction[0].text ? " — " + m.dosageInstruction[0].text : "";
-            return "- " + name + (m.status ? " (" + m.status + ")" : "") + dose;
-          }).join("\n")
+          var name = codeText(m.medicationCodeableConcept) || (m.medicationReference && m.medicationReference.display) || "Medication";
+          var dose = m.dosageInstruction && m.dosageInstruction[0] && m.dosageInstruction[0].text ? " — " + m.dosageInstruction[0].text : "";
+          return "- " + name + (m.status ? " (" + m.status + ")" : "") + dose;
+        }).join("\n")
         : "- None recorded"));
 
       sections.push("IMMUNIZATIONS:\n" + (data.immunizations.length
@@ -768,17 +772,17 @@
       });
       sections.push("DIAGNOSTIC REPORTS (MICROBIOLOGY & IMAGING):\n" + (sortedReports.length
         ? sortedReports.map(function (r) {
-            return "- [" + (r.effectiveDateTime || r.issued || "") + "] " + (codeText(r.code) || "Report") + ": " + (r.conclusion || r.status || "No conclusion");
-          }).join("\n")
+          return "- [" + (r.effectiveDateTime || r.issued || "") + "] " + (codeText(r.code) || "Report") + ": " + (r.conclusion || r.status || "No conclusion");
+        }).join("\n")
         : "- None recorded"));
 
       var sortedDocs = (data.documents || []).slice().sort(function (a, b) { return dateValue(a.date) - dateValue(b.date); });
       sections.push("CLINICAL NOTES:\n" + (sortedDocs.length
         ? sortedDocs.map(function (d) {
-            var att = d.content && d.content[0] && d.content[0].attachment;
-            var txt = att && att.data ? decodeBase64Utf8(att.data) : (d.description || "");
-            return "--- " + (codeText(d.type) || d.description || "Note") + " (" + (d.date || "") + ") ---\n" + txt;
-          }).join("\n\n")
+          var att = d.content && d.content[0] && d.content[0].attachment;
+          var txt = att && att.data ? decodeBase64Utf8(att.data) : (d.description || "");
+          return "--- " + (codeText(d.type) || d.description || "Note") + " (" + (d.date || "") + ") ---\n" + txt;
+        }).join("\n\n")
         : "- None recorded"));
 
       return sections.join("\n\n");
