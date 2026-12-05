@@ -1,0 +1,22 @@
+name: Upload Test Patient
+
+on:
+  schedule:
+    # Runs daily at 08:00 AM Central Time (14:00 UTC during CST; 09:00 AM CDT during daylight saving)
+    - cron: "0 14 * * *"
+  workflow_dispatch:
+    inputs:
+      fhir_base:
+        description: "FHIR server base URL"
+        required: false
+        default: "https://launch.smarthealthit.org/v/r4/fhir"
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Upload test patient bundle
+        run: bash test-data/upload-patient.sh "${{ inputs.fhir_base || 'https://launch.smarthealthit.org/v/r4/fhir' }}"
