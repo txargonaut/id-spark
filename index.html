@@ -260,6 +260,12 @@
       margin: 0;
     }
 
+    .course-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
     .course-btn {
       font-size: 0.82rem;
       padding: 0.28rem 0.65rem;
@@ -538,7 +544,10 @@
       <section class="card" aria-label="Hospital course summary">
         <div class="course-head">
           <h2>Hospital Course Summary</h2>
-          <button id="course-refresh" class="course-btn" type="button">Regenerate</button>
+          <div class="course-actions">
+            <button id="course-copy" class="course-btn" type="button" disabled>Copy</button>
+            <button id="course-refresh" class="course-btn" type="button">Regenerate</button>
+          </div>
         </div>
         <div id="course-body" class="course-body muted">Preparing hospital course summary…</div>
       </section>
@@ -639,6 +648,44 @@
       if (summary) generateHospitalCourse(summary);
     });
 
+    document.getElementById("course-copy").addEventListener("click", function () {
+      var btn = this;
+      var bodyEl = document.getElementById("course-body");
+      var text = (bodyEl.textContent || "").trim();
+      if (!text || bodyEl.classList.contains("muted") || bodyEl.classList.contains("error")) return;
+
+      function markCopied() {
+        btn.textContent = "Copied!";
+        clearTimeout(btn._copyTimer);
+        btn._copyTimer = setTimeout(function () {
+          btn.textContent = "Copy";
+        }, 1500);
+      }
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(markCopied).catch(function () {
+          fallbackCopyText(text, markCopied);
+        });
+      } else {
+        fallbackCopyText(text, markCopied);
+      }
+    });
+
+    function fallbackCopyText(text, onSuccess) {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        if (document.execCommand("copy") && onSuccess) onSuccess();
+      } finally {
+        document.body.removeChild(ta);
+      }
+    }
+
     // Load patient, provider, clinical observations, reports, notes, and IPS sections.
     function loadSummary(client) {
       if (GEMINI_PROXY_URL && GEMINI_PROXY_URL !== "YOUR_CLOUD_RUN_URL") {
@@ -711,14 +758,17 @@
     async function generateHospitalCourse(data) {
       var bodyEl = document.getElementById("course-body");
       var btn = document.getElementById("course-refresh");
+      var copyBtn = document.getElementById("course-copy");
 
       if (!GEMINI_PROXY_URL || GEMINI_PROXY_URL === "YOUR_CLOUD_RUN_URL") {
+        copyBtn.disabled = true;
         bodyEl.className = "course-body muted";
         bodyEl.textContent = "Set GEMINI_PROXY_URL in index.html to your deployed Cloud Run proxy URL to generate the hospital course summary.";
         return;
       }
 
       btn.disabled = true;
+      copyBtn.disabled = true;
       bodyEl.className = "course-body muted";
       bodyEl.textContent = "Generating hospital course summary with Gemini…";
 
@@ -800,7 +850,9 @@
 
         bodyEl.className = "course-body";
         bodyEl.textContent = text.trim();
+        copyBtn.disabled = false;
       } catch (error) {
+        copyBtn.disabled = true;
         bodyEl.className = "course-body error";
         bodyEl.textContent = "Could not generate hospital course summary: " + (error.message || String(error));
       } finally {
@@ -1006,14 +1058,8 @@
         });
       }
 
-      // Default to the most recent day with notes (or the last day).
-      var activeIndex = days.length - 1;
-      for (var j = days.length - 1; j >= 0; j--) {
-        if (days[j].notes.length) {
-          activeIndex = j;
-          break;
-        }
-      }
+      // Default to Hospital Day 1.
+      var activeIndex = 0;
 
       tabsEl.hidden = false;
 
