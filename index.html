@@ -615,7 +615,7 @@
       var hasSmartSession = false;
       try {
         hasSmartSession = Boolean(sessionStorage.getItem("SMART_KEY"));
-      } catch (e) {}
+      } catch (e) { }
       if (returningFromAuth || hasSmartSession) {
         document.documentElement.classList.add("auth-loading");
       }
@@ -638,7 +638,7 @@
         <img src="./logo.png" alt="ID Spark — A SMART on FHIR App" class="app-logo">
       </header>
       <h1>Hospital Course Summary</h1>
-      <p>Sign in as any provider and choose patient <b>Robert James Miller</b>. This app builds a hospital course
+      <p>Sign in as a provider and choose patient <b>Robert James Miller</b>. This app builds a hospital course
         summary from the sandbox FHIR resources using Google Gemini, as well as a SMART Health Link you can scan.</p>
       <div class="auth-actions">
         <a href="./launch.html" class="btn btn-primary">Sign in</a>
