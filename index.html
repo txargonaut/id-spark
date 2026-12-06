@@ -132,11 +132,21 @@
       margin: 0;
       font-size: 0.82rem;
       color: var(--muted);
+      width: 0;
+      min-width: 100%;
+      text-align: center;
     }
 
     .row-two-col {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 1rem;
+      align-items: stretch;
+    }
+
+    .row-three-col {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 1rem;
       align-items: stretch;
     }
@@ -469,7 +479,8 @@
       }
 
       .row-top,
-      .row-two-col {
+      .row-two-col,
+      .row-three-col {
         grid-template-columns: 1fr;
       }
     }
@@ -585,8 +596,8 @@
         </section>
       </div>
 
-      <!-- Row 4: Microbiology (left) | Imaging (right) -->
-      <div class="row-two-col">
+      <!-- Row 4: Microbiology (left) | Imaging (middle) | Antibiotics (right) -->
+      <div class="row-three-col">
         <section class="card" aria-label="Microbiology results">
           <h2>Microbiology Results</h2>
           <div id="microbiology" class="report-list"></div>
@@ -595,6 +606,11 @@
         <section class="card" aria-label="Imaging results">
           <h2>Imaging Results</h2>
           <div id="imaging" class="report-list"></div>
+        </section>
+
+        <section class="card" aria-label="Antibiotics">
+          <h2>Antibiotics</h2>
+          <div id="antibiotics" class="report-list"></div>
         </section>
       </div>
 
@@ -752,6 +768,7 @@
       renderLatestLabs(data.results);
       renderMicrobiology(data.reports, data.results);
       renderImaging(data.reports);
+      renderAntibiotics(data.medications);
       generateHospitalCourse(data);
     }
 
@@ -1443,6 +1460,116 @@
       var radReports = (reports || []).filter(function (r) { return hasCategory(r, "RAD"); })
         .sort(function (a, b) { return dateValue(b.effectiveDateTime || b.issued) - dateValue(a.effectiveDateTime || a.issued); });
       renderReportList(container, radReports, "No imaging results recorded.");
+    }
+
+    var ANTIBIOTIC_PATTERN = /\b(amoxicillin|ampicillin|augmentin|unasyn|piperacillin|tazobactam|zosyn|nafcillin|oxacillin|dicloxacillin|penicillin|ticarcillin|timentin|cefazolin|ancef|cephalexin|keflex|cefadroxil|cefuroxime|cefoxitin|cefotetan|cefaclor|cefpodoxime|cefdinir|cefixime|cefotaxime|ceftriaxone|rocephin|ceftazidime|cefepime|maxipime|ceftaroline|teflaro|cefiderocol|ceftolozane|zerbaxa|avycaz|meropenem|imipenem|cilastatin|ertapenem|invanz|doripenem|aztreonam|vancomycin|vancocin|daptomycin|cubicin|telavancin|dalbavancin|oritavancin|teicoplanin|ciprofloxacin|cipro|levofloxacin|levaquin|moxifloxacin|avelox|ofloxacin|delafloxacin|gemifloxacin|azithromycin|zithromax|clarithromycin|erythromycin|fidaxomicin|dificid|doxycycline|minocycline|tetracycline|tigecycline|eravacycline|omadacycline|gentamicin|tobramycin|amikacin|streptomycin|neomycin|plazomicin|sulfamethoxazole|trimethoprim|bactrim|septra|tmp-smx|co-trimoxazole|sulfadiazine|clindamycin|cleocin|linezolid|zyvox|tedizolid|metronidazole|flagyl|tinidazole|nitrofurantoin|macrobid|macrodantin|fosfomycin|monurol|colistin|polymyxin|rifampin|rifaximin|xifaxan|rifabutin|chloramphenicol|quinupristin|dalfopristin|isoniazid|ethambutol|pyrazinamide|ethionamide|bedaquiline)\b/i;
+    var ANTIBIOTIC_ATC_PATTERN = /^(J01|A07AA|P01AB01|J04)/i;
+    var rxclassAtcCache = {};
+
+    function extractRxNormCode(med) {
+      var coding = (med && med.medicationCodeableConcept && med.medicationCodeableConcept.coding) || [];
+      for (var i = 0; i < coding.length; i++) {
+        var c = coding[i];
+        if (c && c.code && c.system && c.system.toLowerCase().indexOf("rxnorm") !== -1) {
+          return String(c.code).trim();
+        }
+      }
+      return "";
+    }
+
+    function isAntibioticByName(med) {
+      var parts = [];
+      if (med.medicationCodeableConcept) {
+        if (med.medicationCodeableConcept.text) parts.push(med.medicationCodeableConcept.text);
+        (med.medicationCodeableConcept.coding || []).forEach(function (c) {
+          if (c && c.display) parts.push(c.display);
+        });
+      }
+      if (med.medicationReference && med.medicationReference.display) {
+        parts.push(med.medicationReference.display);
+      }
+      return ANTIBIOTIC_PATTERN.test(parts.join(" "));
+    }
+
+    function checkRxClassAntibiotic(rxcui) {
+      if (!rxcui) return Promise.resolve(null);
+      if (rxclassAtcCache[rxcui]) return rxclassAtcCache[rxcui];
+
+      var url = "https://rxnav.nlm.nih.gov/REST/rxclass/class/byRxcui.json?rxcui=" + encodeURIComponent(rxcui) + "&relaSource=ATC";
+      rxclassAtcCache[rxcui] = fetch(url)
+        .then(function (resp) {
+          if (!resp.ok) return null;
+          return resp.json();
+        })
+        .then(function (payload) {
+          var list = payload && payload.rxclassDrugInfoList && payload.rxclassDrugInfoList.rxclassDrugInfo;
+          if (!Array.isArray(list) || !list.length) return null;
+          return list.some(function (item) {
+            var classId = item && item.rxclassMinConceptItem && item.rxclassMinConceptItem.classId;
+            return classId && ANTIBIOTIC_ATC_PATTERN.test(classId);
+          });
+        })
+        .catch(function () {
+          return null;
+        });
+
+      return rxclassAtcCache[rxcui];
+    }
+
+    async function isAntibiotic(med) {
+      if (!med) return false;
+      var status = (med.status || "").toLowerCase();
+      if (status === "cancelled" || status === "entered-in-error") return false;
+
+      var rxcui = extractRxNormCode(med);
+      if (rxcui) {
+        var atcMatch = await checkRxClassAntibiotic(rxcui);
+        if (atcMatch !== null) return atcMatch;
+      }
+      return isAntibioticByName(med);
+    }
+
+    async function renderAntibiotics(medications) {
+      var container = document.getElementById("antibiotics");
+      container.textContent = "";
+
+      var list = medications || [];
+      if (!list.length) {
+        var none = document.createElement("p");
+        none.className = "muted";
+        none.textContent = "No antibiotics recorded.";
+        container.appendChild(none);
+        return;
+      }
+
+      var loading = document.createElement("p");
+      loading.className = "muted";
+      loading.textContent = "Checking antibiotic classes…";
+      container.appendChild(loading);
+
+      var flags = await Promise.all(list.map(isAntibiotic));
+      var abx = list.filter(function (_, idx) { return flags[idx]; }).sort(function (a, b) {
+        var aActive = (a.status || "").toLowerCase() === "active" ? 0 : 1;
+        var bActive = (b.status || "").toLowerCase() === "active" ? 0 : 1;
+        if (aActive !== bActive) return aActive - bActive;
+        return dateValue(b.authoredOn) - dateValue(a.authoredOn);
+      });
+
+      container.textContent = "";
+      if (!abx.length) {
+        var empty = document.createElement("p");
+        empty.className = "muted";
+        empty.textContent = "No antibiotics recorded.";
+        container.appendChild(empty);
+        return;
+      }
+
+      abx.forEach(function (m) {
+        var name = codeText(m.medicationCodeableConcept) || (m.medicationReference && m.medicationReference.display) || "Antibiotic";
+        var dose = m.dosageInstruction && m.dosageInstruction[0] && m.dosageInstruction[0].text ? m.dosageInstruction[0].text : "";
+        var detail = [dose, m.status ? "Status: " + m.status : ""].filter(Boolean).join(" · ") || "No dosing instructions recorded.";
+        appendReportRow(container, name, m.authoredOn || "", detail);
+      });
     }
 
     function renderReportList(container, reports, emptyText) {
