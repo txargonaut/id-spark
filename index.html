@@ -32,6 +32,18 @@
       display: none !important;
     }
 
+    .auth-loading #signed-out {
+      display: none;
+    }
+
+    .loading-view {
+      display: none;
+    }
+
+    .auth-loading .loading-view {
+      display: block;
+    }
+
     body {
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       margin: 1.5rem auto;
@@ -596,17 +608,38 @@
       }
     }
   </style>
+  <script>
+    (function () {
+      var params = new URLSearchParams(location.search);
+      var returningFromAuth = (params.has("code") || params.has("state")) && !params.has("error");
+      var hasSmartSession = false;
+      try {
+        hasSmartSession = Boolean(sessionStorage.getItem("SMART_KEY"));
+      } catch (e) {}
+      if (returningFromAuth || hasSmartSession) {
+        document.documentElement.classList.add("auth-loading");
+      }
+    })();
+  </script>
 </head>
 
 <body>
   <main>
+    <section id="loading-view" class="loading-view" aria-live="polite">
+      <header class="signed-out-header">
+        <img src="./logo.png" alt="ID Spark — A SMART on FHIR App" class="app-logo">
+      </header>
+      <h1>Loading patient record…</h1>
+      <p class="muted">Completing sign-in and retrieving clinical data from the FHIR server.</p>
+    </section>
+
     <section id="signed-out">
       <header class="signed-out-header">
         <img src="./logo.png" alt="ID Spark — A SMART on FHIR App" class="app-logo">
       </header>
       <h1>Hospital Course Summary</h1>
-      <p>Sign in as any provider and choose patient Robert James Miller. This app builds a hospital course summary from
-        the sandbox FHIR resources using Google Gemini, as well as a SMART Health Link you can scan.</p>
+      <p>Sign in as any provider and choose patient <b>Robert James Miller</b>. This app builds a hospital course
+        summary from the sandbox FHIR resources using Google Gemini, as well as a SMART Health Link you can scan.</p>
       <div class="auth-actions">
         <a href="./launch.html" class="btn btn-primary">Sign in</a>
         <a href="./health.html" class="btn btn-secondary">Health check</a>
@@ -785,6 +818,7 @@
       .then(loadSummary)
       .then(showSummary)
       .catch(function (error) {
+        document.documentElement.classList.remove("auth-loading");
         if (cameBackFromAuth) showError(error);
       });
 
@@ -892,6 +926,7 @@
     }
 
     function showSummary(data) {
+      document.documentElement.classList.remove("auth-loading");
       document.getElementById("signed-out").hidden = true;
       document.getElementById("record").hidden = false;
 
