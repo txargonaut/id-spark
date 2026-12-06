@@ -697,7 +697,12 @@
 
       <!-- Row 2: Clinical notes by hospitalization day -->
       <section class="card" aria-label="Clinical notes">
-        <h2>Clinical Notes</h2>
+        <div class="course-head">
+          <div class="course-title-wrap">
+            <h2>Clinical Notes</h2>
+            <span id="notes-encounter-note" class="course-ai-note" hidden></span>
+          </div>
+        </div>
         <div id="notes-tabs" class="notes-tabs" role="tablist" aria-label="Hospitalization days" hidden></div>
         <div id="notes-panel" class="notes-panel" role="tabpanel">
           <p class="muted">No clinical notes recorded.</p>
@@ -1155,7 +1160,27 @@
       tabsEl.textContent = "";
       panelEl.textContent = "";
 
-      var notes = (documents || []).slice().sort(function (a, b) {
+      var inpatientEncounter = findMostRecentInpatientEncounter(encounters);
+      var encounterNoteEl = document.getElementById("notes-encounter-note");
+      if (encounterNoteEl) {
+        var encStartKey = inpatientEncounter && inpatientEncounter.period && inpatientEncounter.period.start
+          ? calendarDayKey(inpatientEncounter.period.start)
+          : "";
+        if (encStartKey) {
+          var encParts = encStartKey.split("-");
+          encounterNoteEl.textContent = "For inpatient encounter starting on " + encParts[1] + "/" + encParts[2] + "/" + encParts[0];
+          encounterNoteEl.hidden = false;
+        } else if (inpatientEncounter) {
+          encounterNoteEl.textContent = "For most recent inpatient encounter";
+          encounterNoteEl.hidden = false;
+        } else {
+          encounterNoteEl.textContent = "";
+          encounterNoteEl.hidden = true;
+        }
+      }
+      var notes = (inpatientEncounter ? (documents || []).filter(function (note) {
+        return noteBelongsToEncounter(note, inpatientEncounter);
+      }) : []).slice().sort(function (a, b) {
         return dateValue(a.date) - dateValue(b.date);
       });
 
@@ -1163,7 +1188,9 @@
         tabsEl.hidden = true;
         var empty = document.createElement("p");
         empty.className = "muted";
-        empty.textContent = "No clinical notes recorded.";
+        empty.textContent = inpatientEncounter
+          ? "No clinical notes recorded for the most recent inpatient encounter."
+          : "No inpatient encounter recorded.";
         panelEl.appendChild(empty);
         return;
       }
@@ -1180,7 +1207,9 @@
       });
 
       var datedKeys = dayKeys.filter(function (k) { return k !== "undated"; }).sort();
-      var startKey = findHospitalStartKey(encounters) || datedKeys[0];
+      var startKey = (inpatientEncounter && inpatientEncounter.period && inpatientEncounter.period.start
+        ? calendarDayKey(inpatientEncounter.period.start)
+        : "") || datedKeys[0];
       var endKey = datedKeys.length ? datedKeys[datedKeys.length - 1] : startKey;
       if (startKey && datedKeys.length && datedKeys[0] < startKey) {
         startKey = datedKeys[0];
@@ -1298,17 +1327,34 @@
       });
     }
 
-    function findHospitalStartKey(encounters) {
-      var list = (encounters || []).filter(function (e) { return e && e.period && e.period.start; });
-      if (!list.length) return "";
-      var inpatient = list.filter(function (e) {
-        return e.class && e.class.code === "IMP";
+    function findMostRecentInpatientEncounter(encounters) {
+      var inpatient = (encounters || []).filter(function (e) {
+        return e && e.class && e.class.code === "IMP";
       });
-      var pool = inpatient.length ? inpatient : list;
-      pool.sort(function (a, b) {
-        return dateValue(b.period.start) - dateValue(a.period.start);
+      if (!inpatient.length) return null;
+      inpatient.sort(function (a, b) {
+        var aStart = a.period && a.period.start ? dateValue(a.period.start) : 0;
+        var bStart = b.period && b.period.start ? dateValue(b.period.start) : 0;
+        return bStart - aStart;
       });
-      return calendarDayKey(pool[0].period.start);
+      return inpatient[0];
+    }
+
+    function noteBelongsToEncounter(note, encounter) {
+      if (!note || !encounter || !encounter.id) return false;
+      var encRefs = note.context && note.context.encounter;
+      if (!encRefs) return false;
+      var list = Array.isArray(encRefs) ? encRefs : [encRefs];
+      var targetId = String(encounter.id).trim();
+      var relativeRef = "Encounter/" + targetId;
+      return list.some(function (ref) {
+        if (!ref || !ref.reference) return false;
+        var r = String(ref.reference).trim();
+        return r === relativeRef ||
+          r.slice(-("/" + relativeRef).length) === "/" + relativeRef ||
+          r === targetId ||
+          r === "urn:uuid:" + targetId;
+      });
     }
 
     function classifyNote(note) {
