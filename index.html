@@ -137,6 +137,23 @@
       text-align: center;
     }
 
+    .row-course {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+      align-items: stretch;
+    }
+
+    .row-course> :first-child {
+      grid-column: span 2;
+    }
+
+    .meds-scroll {
+      max-height: 20rem;
+      overflow-y: auto;
+      padding-right: 0.25rem;
+    }
+
     .row-two-col {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -467,6 +484,69 @@
       margin-top: 0.75rem;
     }
 
+    .auth-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 1.25rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.6rem 1.2rem;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      line-height: 1.2;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.08s ease;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 98, 254, 0.25);
+    }
+
+    .btn-primary:hover {
+      background: #0353e9;
+      box-shadow: 0 2px 6px rgba(15, 98, 254, 0.3);
+    }
+
+    .btn-secondary {
+      background: var(--card);
+      color: var(--text);
+      border-color: var(--border);
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+    }
+
+    .btn-secondary:hover {
+      background: #f8fafc;
+      border-color: #c5ced9;
+    }
+
+    .btn-signout {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: var(--danger-border);
+      box-shadow: 0 1px 2px rgba(180, 35, 24, 0.08);
+    }
+
+    .btn-signout:hover {
+      background: #fee4e2;
+      border-color: #f97066;
+      box-shadow: 0 2px 5px rgba(180, 35, 24, 0.14);
+    }
+
     .footer-actions {
       margin-top: 0.5rem;
       display: flex;
@@ -479,9 +559,14 @@
       }
 
       .row-top,
+      .row-course,
       .row-two-col,
       .row-three-col {
         grid-template-columns: 1fr;
+      }
+
+      .row-course> :first-child {
+        grid-column: auto;
       }
     }
   </style>
@@ -496,10 +581,10 @@
       <h1>Patient summary</h1>
       <p>Sign in as a provider and choose a patient. This app builds an International Patient Summary from the sandbox
         record, then a SMART Health Link you can scan.</p>
-      <ul>
-        <li><a href="./launch.html">Sign in</a></li>
-        <li><a href="./health.html">Health check</a></li>
-      </ul>
+      <div class="auth-actions">
+        <a href="./launch.html" class="btn btn-primary">Sign in</a>
+        <a href="./health.html" class="btn btn-secondary">Health check</a>
+      </div>
     </section>
 
     <section id="record" class="dashboard" hidden>
@@ -507,7 +592,8 @@
       <div class="row-top">
         <div class="logo-slot">
           <img src="./logo.png" alt="ID Spark — A SMART on FHIR App" class="app-logo">
-          <p class="app-info">Leverages Google Gemini to create a hospital course summary for infectious disease physicians preparing a new consult.</p>
+          <p class="app-info">Leverages Google Gemini to create a hospital course summary for infectious disease
+            physicians preparing a new consult.</p>
           <p id="provider" class="provider-tag" hidden></p>
         </div>
 
@@ -551,17 +637,24 @@
         </section>
       </div>
 
-      <!-- Hospital course summary (AI-generated) -->
-      <section class="card" aria-label="Hospital course summary">
-        <div class="course-head">
-          <h2>Hospital Course Summary</h2>
-          <div class="course-actions">
-            <button id="course-copy" class="course-btn" type="button" disabled>Copy</button>
-            <button id="course-refresh" class="course-btn" type="button">Regenerate</button>
+      <!-- Hospital course summary (AI-generated) & Inpatient Medications -->
+      <div class="row-course">
+        <section class="card" aria-label="Hospital course summary">
+          <div class="course-head">
+            <h2>Hospital Course Summary</h2>
+            <div class="course-actions">
+              <button id="course-copy" class="course-btn" type="button" disabled>Copy</button>
+              <button id="course-refresh" class="course-btn" type="button">Regenerate</button>
+            </div>
           </div>
-        </div>
-        <div id="course-body" class="course-body muted">Preparing hospital course summary…</div>
-      </section>
+          <div id="course-body" class="course-body muted">Preparing hospital course summary…</div>
+        </section>
+
+        <section class="card" aria-label="Inpatient medications">
+          <h2>Inpatient Medications</h2>
+          <div id="medications" class="report-list meds-scroll"></div>
+        </section>
+      </div>
 
       <!-- Row 2: Clinical notes by hospitalization day -->
       <section class="card" aria-label="Clinical notes">
@@ -626,7 +719,7 @@
       </section>
 
       <div class="footer-actions">
-        <a href="./" id="sign-out">Sign out</a>
+        <a href="./" id="sign-out" class="btn btn-signout">Sign out</a>
       </div>
     </section>
 
@@ -705,7 +798,7 @@
     // Load patient, provider, clinical observations, reports, notes, and IPS sections.
     function loadSummary(client) {
       if (GEMINI_PROXY_URL && GEMINI_PROXY_URL !== "YOUR_CLOUD_RUN_URL") {
-        fetch(GEMINI_PROXY_URL.replace(/\/+$/, "") + "/health").catch(function () {});
+        fetch(GEMINI_PROXY_URL.replace(/\/+$/, "") + "/health").catch(function () { });
       }
       var id = client.patient && client.patient.id;
       if (!id) {
@@ -768,6 +861,7 @@
       renderLatestLabs(data.results);
       renderMicrobiology(data.reports, data.results);
       renderImaging(data.reports);
+      renderMedications(data.medications);
       renderAntibiotics(data.medications);
       generateHospitalCourse(data);
     }
@@ -1529,16 +1623,45 @@
       return isAntibioticByName(med);
     }
 
+    function sortMedications(list) {
+      return list.slice().sort(function (a, b) {
+        var aActive = (a.status || "").toLowerCase() === "active" ? 0 : 1;
+        var bActive = (b.status || "").toLowerCase() === "active" ? 0 : 1;
+        if (aActive !== bActive) return aActive - bActive;
+        return dateValue(b.authoredOn) - dateValue(a.authoredOn);
+      });
+    }
+
+    function renderMedicationList(container, list, emptyText, fallbackName) {
+      container.textContent = "";
+      if (!list.length) {
+        var empty = document.createElement("p");
+        empty.className = "muted";
+        empty.textContent = emptyText;
+        container.appendChild(empty);
+        return;
+      }
+
+      sortMedications(list).forEach(function (m) {
+        var name = codeText(m.medicationCodeableConcept) || (m.medicationReference && m.medicationReference.display) || fallbackName;
+        var dose = m.dosageInstruction && m.dosageInstruction[0] && m.dosageInstruction[0].text ? m.dosageInstruction[0].text : "";
+        var detail = [dose, m.status ? "Status: " + m.status : ""].filter(Boolean).join(" · ") || "No dosing instructions recorded.";
+        appendReportRow(container, name, m.authoredOn || "", detail);
+      });
+    }
+
+    function renderMedications(medications) {
+      var container = document.getElementById("medications");
+      renderMedicationList(container, medications || [], "No inpatient medications recorded.", "Medication");
+    }
+
     async function renderAntibiotics(medications) {
       var container = document.getElementById("antibiotics");
       container.textContent = "";
 
       var list = medications || [];
       if (!list.length) {
-        var none = document.createElement("p");
-        none.className = "muted";
-        none.textContent = "No antibiotics recorded.";
-        container.appendChild(none);
+        renderMedicationList(container, [], "No antibiotics recorded.", "Antibiotic");
         return;
       }
 
@@ -1548,28 +1671,8 @@
       container.appendChild(loading);
 
       var flags = await Promise.all(list.map(isAntibiotic));
-      var abx = list.filter(function (_, idx) { return flags[idx]; }).sort(function (a, b) {
-        var aActive = (a.status || "").toLowerCase() === "active" ? 0 : 1;
-        var bActive = (b.status || "").toLowerCase() === "active" ? 0 : 1;
-        if (aActive !== bActive) return aActive - bActive;
-        return dateValue(b.authoredOn) - dateValue(a.authoredOn);
-      });
-
-      container.textContent = "";
-      if (!abx.length) {
-        var empty = document.createElement("p");
-        empty.className = "muted";
-        empty.textContent = "No antibiotics recorded.";
-        container.appendChild(empty);
-        return;
-      }
-
-      abx.forEach(function (m) {
-        var name = codeText(m.medicationCodeableConcept) || (m.medicationReference && m.medicationReference.display) || "Antibiotic";
-        var dose = m.dosageInstruction && m.dosageInstruction[0] && m.dosageInstruction[0].text ? m.dosageInstruction[0].text : "";
-        var detail = [dose, m.status ? "Status: " + m.status : ""].filter(Boolean).join(" · ") || "No dosing instructions recorded.";
-        appendReportRow(container, name, m.authoredOn || "", detail);
-      });
+      var abx = list.filter(function (_, idx) { return flags[idx]; });
+      renderMedicationList(container, abx, "No antibiotics recorded.", "Antibiotic");
     }
 
     function renderReportList(container, reports, emptyText) {
