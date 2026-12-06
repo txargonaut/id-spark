@@ -2,8 +2,8 @@ name: upload-test-patient
 
 on:
   schedule:
-    # Runs daily at 08:00 AM Central Time (14:00 UTC during CST; 09:00 AM CDT during daylight saving)
-    - cron: "0 14 * * *"
+    # Runs daily at 08:17 AM Central Time (14:17 UTC during CST; 09:17 AM CDT during daylight saving)
+    - cron: "17 14 * * *"
   workflow_dispatch:
     inputs:
       fhir_base:
