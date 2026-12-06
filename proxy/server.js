@@ -104,7 +104,12 @@ const server = http.createServer(async (req, res) => {
     });
 
     const contentType = upstream.headers.get("content-type") || "application/json";
-    res.writeHead(upstream.status, { "Content-Type": contentType });
+    const resHeaders = { "Content-Type": contentType };
+    if (contentType.includes("text/event-stream")) {
+      resHeaders["Cache-Control"] = "no-cache";
+      resHeaders["X-Accel-Buffering"] = "no";
+    }
+    res.writeHead(upstream.status, resHeaders);
 
     if (!upstream.body) {
       return res.end();

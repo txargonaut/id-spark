@@ -625,6 +625,9 @@
 
     // Load patient, provider, clinical observations, reports, notes, and IPS sections.
     function loadSummary(client) {
+      if (GEMINI_PROXY_URL && GEMINI_PROXY_URL !== "YOUR_CLOUD_RUN_URL") {
+        fetch(GEMINI_PROXY_URL.replace(/\/+$/, "") + "/health").catch(function () {});
+      }
       var id = client.patient && client.patient.id;
       if (!id) {
         return Promise.reject(new Error("No patient was selected during sign-in."));
@@ -707,23 +710,74 @@
         var context = buildClinicalContext(data);
         var response = await fetch(GEMINI_PROXY_URL.replace(/\/+$/, "") + "/v1beta/interactions", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "text/event-stream"
+          },
           body: JSON.stringify({
             model: GEMINI_MODEL,
             store: false,
+            stream: true,
             system_instruction: "You are an experienced Infectious Diseases physician writing a concise, clinically accurate hospital course summary in preparation for doing a consult. Synthesize the patient's presentation, key diagnostics (labs, microbiology, imaging), fever/vital trends, antimicrobial/medical therapy, and clinical trajectory. Use plain text to output 1-2 paragraphs in narrative form. Only state facts present in the provided FHIR data.",
             input: "Write a coherent hospital course summary using all of the following FHIR data:\n\n" + context
           })
         });
 
-        var payload = await response.json().catch(function () { return {}; });
+        var contentType = response.headers.get("content-type") || "";
         if (!response.ok) {
-          var errMsg = (payload.error && (payload.error.message || payload.error)) || ("HTTP " + response.status);
+          var errPayload = contentType.indexOf("application/json") !== -1
+            ? await response.json().catch(function () { return {}; })
+            : {};
+          var errMsg = (errPayload.error && (errPayload.error.message || errPayload.error)) || ("HTTP " + response.status);
           throw new Error(errMsg);
         }
 
-        var text = extractInteractionText(payload);
-        if (!text) {
+        var text = "";
+        if (contentType.indexOf("text/event-stream") !== -1 && response.body) {
+          var reader = response.body.getReader();
+          var decoder = new TextDecoder("utf-8");
+          var buffer = "";
+
+          while (true) {
+            var chunk = await reader.read();
+            if (chunk.done) break;
+            buffer += decoder.decode(chunk.value, { stream: true });
+
+            var lines = buffer.split(/\r?\n/);
+            buffer = lines.pop() || "";
+
+            for (var i = 0; i < lines.length; i++) {
+              var line = lines[i];
+              if (line.indexOf("data:") !== 0) continue;
+              var rawData = line.slice(5).trim();
+              if (!rawData || rawData === "[DONE]") continue;
+
+              var evt;
+              try {
+                evt = JSON.parse(rawData);
+              } catch (e) {
+                continue;
+              }
+
+              if (evt.event_type === "error" || evt.error) {
+                throw new Error((evt.error && (evt.error.message || evt.error)) || evt.message || "Streaming error");
+              }
+
+              if (evt.event_type === "step.delta" && evt.delta && evt.delta.type === "text" && evt.delta.text) {
+                text += evt.delta.text;
+                bodyEl.className = "course-body";
+                bodyEl.textContent = text;
+              } else if (evt.event_type === "interaction.completed" && !text && evt.interaction) {
+                text = extractInteractionText(evt.interaction);
+              }
+            }
+          }
+        } else {
+          var payload = await response.json().catch(function () { return {}; });
+          text = extractInteractionText(payload);
+        }
+
+        if (!text.trim()) {
           throw new Error("Gemini returned an empty response.");
         }
 
@@ -756,10 +810,6 @@
           var dose = m.dosageInstruction && m.dosageInstruction[0] && m.dosageInstruction[0].text ? " — " + m.dosageInstruction[0].text : "";
           return "- " + name + (m.status ? " (" + m.status + ")" : "") + dose;
         }).join("\n")
-        : "- None recorded"));
-
-      sections.push("IMMUNIZATIONS:\n" + (data.immunizations.length
-        ? data.immunizations.map(function (im) { return "- " + (codeText(im.vaccineCode) || "Vaccine") + (im.occurrenceDateTime ? " (" + im.occurrenceDateTime + ")" : ""); }).join("\n")
         : "- None recorded"));
 
       var sortedObs = (data.results || []).slice().sort(function (a, b) { return dateValue(obsTime(a)) - dateValue(obsTime(b)); });
