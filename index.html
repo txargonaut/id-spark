@@ -718,6 +718,7 @@
             model: GEMINI_MODEL,
             store: false,
             stream: true,
+            generation_config: { thinking_level: "low" },
             system_instruction: "You are an experienced Infectious Diseases physician writing a concise, clinically accurate hospital course summary in preparation for doing a consult. Synthesize the patient's presentation, key diagnostics (labs, microbiology, imaging), fever/vital trends, antimicrobial/medical therapy, and clinical trajectory. Use plain text to output 1-2 paragraphs in narrative form. Only state facts present in the provided FHIR data.",
             input: "Write a coherent hospital course summary using all of the following FHIR data:\n\n" + context
           })
