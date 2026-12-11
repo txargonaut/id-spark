@@ -171,6 +171,20 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 400, { error: "Request body field 'system_instruction' must be a string." });
   }
 
+  const ALLOWED_THINKING_LEVELS = new Set(["minimal", "low", "medium", "high"]);
+  let thinkingLevel = "low";
+  if (parsed.generation_config !== undefined) {
+    if (typeof parsed.generation_config !== "object" || parsed.generation_config === null || Array.isArray(parsed.generation_config)) {
+      return sendJson(res, 400, { error: "Request body field 'generation_config' must be an object." });
+    }
+    if (parsed.generation_config.thinking_level !== undefined) {
+      if (typeof parsed.generation_config.thinking_level !== "string" || !ALLOWED_THINKING_LEVELS.has(parsed.generation_config.thinking_level)) {
+        return sendJson(res, 400, { error: "Request body field 'generation_config.thinking_level' must be one of: minimal, low, medium, high." });
+      }
+      thinkingLevel = parsed.generation_config.thinking_level;
+    }
+  }
+
   if (!API_KEY) {
     return sendJson(res, 500, { error: "GEMINI_API_KEY is not configured on the server." });
   }
@@ -180,12 +194,12 @@ const server = http.createServer(async (req, res) => {
       ? parsed.system_instruction
       : FALLBACK_SYSTEM_INSTRUCTION;
 
-  // Enforce model and store policy server-side; forward client system_instruction when provided.
+  // Enforce model and store policy server-side; forward client system_instruction and validated thinking_level.
   const upstreamPayload = {
     model: DEFAULT_MODEL,
     store: false,
     stream: parsed.stream !== false,
-    generation_config: { thinking_level: "low" },
+    generation_config: { thinking_level: thinkingLevel },
     input: parsed.input
   };
   if (systemInstruction) {
