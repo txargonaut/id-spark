@@ -393,7 +393,7 @@ button {
   padding: 0.75rem 0.9rem;
 }
 
-/* Fever curve */
+/* Charts (Fever curve & Antibiotics timeline) */
 .chart-wrap {
   width: 100%;
 }
@@ -406,7 +406,8 @@ button {
 
 .chart-legend {
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.45rem 1rem;
   font-size: 0.78rem;
   color: var(--muted);
   margin-top: 0.4rem;
@@ -427,6 +428,28 @@ button {
 
 .legend-dot-afebrile {
   background: var(--accent);
+}
+
+.legend-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 8px;
+  border-radius: 2px;
+  margin-right: 0.3rem;
+  vertical-align: middle;
+}
+
+.legend-swatch-ongoing {
+  background: var(--accent);
+}
+
+.legend-swatch-completed {
+  background: var(--teal);
+}
+
+.antibiotics-undated {
+  font-size: 0.78rem;
+  margin: 0.4rem 0 0;
 }
 
 /* Labs table */

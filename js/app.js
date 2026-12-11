@@ -124,7 +124,12 @@ function showSummary(data) {
   renderMicrobiology(data.reports, data.results);
   renderImaging(data.reports);
   renderMedications(data.medications);
-  renderAntibiotics(data.medications);
+  renderAntibiotics(data.medications, {
+    encounters: data.encounters,
+    observations: data.results,
+    documents: data.documents,
+    reports: data.reports
+  });
   generateHospitalCourse(data);
 }
 

@@ -142,6 +142,13 @@ export function formatShortDate(str) {
   return d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
+export function formatAxisDate(val) {
+  if (val === null || val === undefined || val === "") return "";
+  var d = val instanceof Date ? val : new Date(val);
+  if (isNaN(d.getTime())) return "";
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
 export function decodeBase64Utf8(b64) {
   try {
     var bin = atob(b64);

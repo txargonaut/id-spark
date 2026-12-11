@@ -640,7 +640,14 @@
         },
         "dosageInstruction": [
           {
-            "text": "Infuse 1 g intravenously every 24 hours for community-acquired pneumonia"
+            "text": "Infuse 1 g intravenously every 24 hours for community-acquired pneumonia",
+            "timing": {
+              "repeat": {
+                "boundsPeriod": {
+                  "start": "2026-11-30T09:15:00-08:00"
+                }
+              }
+            }
           }
         ],
         "encounter": {
@@ -689,7 +696,14 @@
         },
         "dosageInstruction": [
           {
-            "text": "500 mg once daily (IV Day 1, transitioned to PO Day 2) for community-acquired pneumonia"
+            "text": "500 mg once daily (IV Day 1, transitioned to PO Day 2) for community-acquired pneumonia",
+            "timing": {
+              "repeat": {
+                "boundsPeriod": {
+                  "start": "2026-11-30T09:15:00-08:00"
+                }
+              }
+            }
           }
         ],
         "encounter": {

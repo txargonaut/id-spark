@@ -16,6 +16,7 @@ import {
   shortLabName,
   formatDateTime,
   formatShortDate,
+  formatAxisDate,
   decodeBase64Utf8,
   calendarDayKey,
   addCalendarDays,
@@ -637,13 +638,13 @@ export function renderMedications(medications) {
   renderMedicationList(container, medications || [], "No inpatient medications recorded.", "Medication");
 }
 
-export async function renderAntibiotics(medications) {
+export async function renderAntibiotics(medications, context) {
   var container = document.getElementById("antibiotics");
   container.textContent = "";
 
   var list = medications || [];
   if (!list.length) {
-    renderMedicationList(container, [], "No antibiotics recorded.", "Antibiotic");
+    renderAntibioticTimeline(container, [], context || {});
     return;
   }
 
@@ -654,7 +655,354 @@ export async function renderAntibiotics(medications) {
 
   var flags = await Promise.all(list.map(isAntibiotic));
   var abx = list.filter(function (_, idx) { return flags[idx]; });
-  renderMedicationList(container, abx, "No antibiotics recorded.", "Antibiotic");
+  renderAntibioticTimeline(container, abx, context || {});
+}
+
+function extractBoundsPeriods(med) {
+  var instructions = Array.isArray(med && med.dosageInstruction) ? med.dosageInstruction : [];
+  var periods = [];
+  instructions.forEach(function (di) {
+    if (!di) return;
+    var bp = (di.timing && di.timing.repeat && di.timing.repeat.boundsPeriod) ||
+      (di.timing && di.timing.boundsPeriod) ||
+      di.boundsPeriod;
+    if (bp && bp.start && dateValue(bp.start) > 0) {
+      periods.push({
+        startRaw: bp.start,
+        endRaw: bp.end && dateValue(bp.end) > 0 ? bp.end : "",
+        dose: di.text || ""
+      });
+    }
+  });
+  if (!periods.length && med && med.authoredOn && dateValue(med.authoredOn) > 0) {
+    var firstDose = instructions[0] && instructions[0].text ? instructions[0].text : "";
+    periods.push({
+      startRaw: med.authoredOn,
+      endRaw: "",
+      dose: firstDose
+    });
+  }
+  return periods;
+}
+
+function shortAntibioticName(fullName) {
+  var cleaned = String(fullName || "Antibiotic")
+    .replace(/\s+\d+(?:\.\d+)?\s*(?:mg|g|mcg|ug|ml|units?|iu|%)\b.*/i, "")
+    .replace(/\s+\d+(?:\.\d+)?\s*\/\s*\d+.*/i, "")
+    .trim();
+  if (!cleaned) cleaned = String(fullName || "Antibiotic").trim();
+  if (cleaned.length > 18) {
+    return cleaned.slice(0, 17).trimEnd() + "…";
+  }
+  return cleaned;
+}
+
+function resolveOngoingEndTime(medications, context, minStartT) {
+  var enc = findMostRecentInpatientEncounter(context && context.encounters);
+  if (enc && enc.period && enc.period.end) {
+    var encEndT = dateValue(enc.period.end);
+    if (encEndT >= minStartT) return encEndT;
+  }
+
+  var latestClinicalT = 0;
+  function consider(raw) {
+    var t = dateValue(raw);
+    if (t > latestClinicalT) latestClinicalT = t;
+  }
+
+  ((context && context.observations) || []).forEach(function (o) { consider(obsTime(o)); });
+  ((context && context.documents) || []).forEach(function (d) { consider(d && d.date); });
+  ((context && context.reports) || []).forEach(function (r) { consider(r && (r.effectiveDateTime || r.issued)); });
+  (medications || []).forEach(function (m) {
+    if (!m) return;
+    consider(m.authoredOn);
+    (Array.isArray(m.dosageInstruction) ? m.dosageInstruction : []).forEach(function (di) {
+      var bp = di && ((di.timing && di.timing.repeat && di.timing.repeat.boundsPeriod) ||
+        (di.timing && di.timing.boundsPeriod) ||
+        di.boundsPeriod);
+      if (bp) {
+        consider(bp.start);
+        consider(bp.end);
+      }
+    });
+  });
+
+  return Math.max(Date.now(), latestClinicalT, minStartT + 86400000);
+}
+
+function renderAntibioticTimeline(container, antibiotics, context) {
+  container.textContent = "";
+  if (!antibiotics.length) {
+    var empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "No antibiotics recorded.";
+    container.appendChild(empty);
+    return;
+  }
+
+  var rawItems = [];
+  var undatedNames = [];
+  var minStartT = Infinity;
+
+  antibiotics.forEach(function (m) {
+    var fullName = codeText(m.medicationCodeableConcept) || (m.medicationReference && m.medicationReference.display) || "Antibiotic";
+    var periods = extractBoundsPeriods(m);
+    if (!periods.length) {
+      undatedNames.push(fullName);
+      return;
+    }
+    periods.forEach(function (p) {
+      var startT = dateValue(p.startRaw);
+      if (startT < minStartT) minStartT = startT;
+      rawItems.push({
+        fullName: fullName,
+        shortName: shortAntibioticName(fullName),
+        status: m.status || "",
+        startRaw: p.startRaw,
+        endRaw: p.endRaw,
+        startT: startT,
+        dose: p.dose
+      });
+    });
+  });
+
+  if (!rawItems.length) {
+    var noDates = document.createElement("p");
+    noDates.className = "muted";
+    noDates.textContent = "No antibiotic start dates recorded.";
+    container.appendChild(noDates);
+    if (undatedNames.length) {
+      var undatedOnly = document.createElement("p");
+      undatedOnly.className = "muted antibiotics-undated";
+      undatedOnly.textContent = "Undated: " + undatedNames.join(", ");
+      container.appendChild(undatedOnly);
+    }
+    return;
+  }
+
+  var ongoingEndT = resolveOngoingEndTime(antibiotics, context, minStartT);
+  var maxEndT = minStartT;
+  var rowMap = {};
+
+  rawItems.forEach(function (item) {
+    var ongoing = !item.endRaw;
+    var endT = ongoing ? Math.max(item.startT, ongoingEndT) : Math.max(item.startT, dateValue(item.endRaw));
+    if (endT > maxEndT) maxEndT = endT;
+
+    var key = item.shortName.toLowerCase();
+    if (!rowMap[key]) {
+      rowMap[key] = {
+        label: item.shortName,
+        fullNames: [],
+        minStartT: item.startT,
+        intervals: []
+      };
+    }
+    var row = rowMap[key];
+    if (row.fullNames.indexOf(item.fullName) === -1) {
+      row.fullNames.push(item.fullName);
+    }
+    if (item.startT < row.minStartT) row.minStartT = item.startT;
+    row.intervals.push({
+      fullName: item.fullName,
+      status: item.status,
+      startRaw: item.startRaw,
+      endRaw: item.endRaw,
+      startT: item.startT,
+      endT: endT,
+      ongoing: ongoing,
+      dose: item.dose
+    });
+  });
+
+  var rows = Object.keys(rowMap).map(function (k) { return rowMap[k]; }).sort(function (a, b) {
+    if (a.minStartT !== b.minStartT) return a.minStartT - b.minStartT;
+    return a.label.localeCompare(b.label);
+  });
+
+  var startDate = new Date(minStartT);
+  var axisMinT = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate()).getTime();
+  var axisMaxT = Math.max(maxEndT, axisMinT + 86400000);
+
+  var W = 420;
+  var pad = { top: 14, right: 16, bottom: 30, left: 102 };
+  var rowH = 34;
+  var barH = 16;
+  var plotW = W - pad.left - pad.right;
+  var plotH = Math.max(rows.length, 2) * rowH;
+  var H = pad.top + plotH + pad.bottom;
+
+  function xOf(t) {
+    return pad.left + ((t - axisMinT) / (axisMaxT - axisMinT)) * plotW;
+  }
+
+  var svgNS = "http://www.w3.org/2000/svg";
+  var svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "Antibiotic treatment duration timeline");
+
+  // X-axis ticks and vertical grid lines
+  var candidateTicks = [];
+  var tickCount = 4;
+  for (var ti = 0; ti < tickCount; ti++) {
+    var tVal = axisMinT + (ti / (tickCount - 1)) * (axisMaxT - axisMinT);
+    candidateTicks.push({ t: tVal, label: formatAxisDate(tVal) });
+  }
+  var ticks = [];
+  candidateTicks.forEach(function (tk, idx) {
+    if (!tk.label) return;
+    if (!ticks.length) {
+      ticks.push(tk);
+      return;
+    }
+    var last = ticks[ticks.length - 1];
+    if (tk.label !== last.label) {
+      ticks.push(tk);
+    } else if (idx === candidateTicks.length - 1 && ticks.length > 1) {
+      ticks[ticks.length - 1] = tk;
+    }
+  });
+
+  ticks.forEach(function (tk, idx) {
+    var tx = xOf(tk.t);
+    var vline = document.createElementNS(svgNS, "line");
+    vline.setAttribute("x1", tx.toFixed(1));
+    vline.setAttribute("x2", tx.toFixed(1));
+    vline.setAttribute("y1", pad.top);
+    vline.setAttribute("y2", pad.top + plotH);
+    vline.setAttribute("stroke", "#e5eaf0");
+    vline.setAttribute("stroke-width", "1");
+    svg.appendChild(vline);
+
+    var xl = document.createElementNS(svgNS, "text");
+    xl.setAttribute("x", tx.toFixed(1));
+    xl.setAttribute("y", H - 8);
+    xl.setAttribute("text-anchor", ticks.length > 1 ? (idx === 0 ? "start" : (idx === ticks.length - 1 ? "end" : "middle")) : "start");
+    xl.setAttribute("font-size", "10");
+    xl.setAttribute("fill", "#5a6778");
+    xl.textContent = tk.label;
+    svg.appendChild(xl);
+  });
+
+  // Subtle horizontal row separators
+  for (var rSep = 1; rSep < rows.length; rSep++) {
+    var sepY = pad.top + rSep * rowH;
+    var sep = document.createElementNS(svgNS, "line");
+    sep.setAttribute("x1", pad.left);
+    sep.setAttribute("x2", W - pad.right);
+    sep.setAttribute("y1", sepY.toFixed(1));
+    sep.setAttribute("y2", sepY.toFixed(1));
+    sep.setAttribute("stroke", "#edf1f5");
+    sep.setAttribute("stroke-width", "1");
+    svg.appendChild(sep);
+  }
+
+  // X-axis baseline
+  var baseLine = document.createElementNS(svgNS, "line");
+  baseLine.setAttribute("x1", pad.left);
+  baseLine.setAttribute("x2", W - pad.right);
+  baseLine.setAttribute("y1", (pad.top + plotH).toFixed(1));
+  baseLine.setAttribute("y2", (pad.top + plotH).toFixed(1));
+  baseLine.setAttribute("stroke", "#cbd5e1");
+  baseLine.setAttribute("stroke-width", "1");
+  svg.appendChild(baseLine);
+
+  // Y-axis antibiotic labels and treatment duration bars
+  rows.forEach(function (row, rowIdx) {
+    var cy = pad.top + rowIdx * rowH + rowH / 2;
+
+    var yLabel = document.createElementNS(svgNS, "text");
+    yLabel.setAttribute("x", pad.left - 8);
+    yLabel.setAttribute("y", (cy + 3.5).toFixed(1));
+    yLabel.setAttribute("text-anchor", "end");
+    yLabel.setAttribute("font-size", "11");
+    yLabel.setAttribute("font-weight", "600");
+    yLabel.setAttribute("fill", "#1b2430");
+    yLabel.textContent = row.label;
+    var yTip = document.createElementNS(svgNS, "title");
+    yTip.textContent = row.fullNames.join("; ");
+    yLabel.appendChild(yTip);
+    svg.appendChild(yLabel);
+
+    row.intervals.forEach(function (iv) {
+      var x1 = xOf(iv.startT);
+      var x2 = xOf(iv.endT);
+      var barW = Math.max(8, x2 - x1);
+      if (x1 + barW > W - pad.right) {
+        x1 = W - pad.right - barW;
+      }
+
+      var grp = document.createElementNS(svgNS, "g");
+
+      var rect = document.createElementNS(svgNS, "rect");
+      rect.setAttribute("x", x1.toFixed(1));
+      rect.setAttribute("y", (cy - barH / 2).toFixed(1));
+      rect.setAttribute("width", barW.toFixed(1));
+      rect.setAttribute("height", barH);
+      rect.setAttribute("rx", "4");
+      rect.setAttribute("ry", "4");
+      rect.setAttribute("fill", iv.ongoing ? "#0f62fe" : "#0e7490");
+      grp.appendChild(rect);
+
+      if (iv.ongoing && barW >= 18) {
+        var cx = x1 + barW - 7;
+        var chevron = document.createElementNS(svgNS, "path");
+        chevron.setAttribute("d", "M " + (cx - 2.5).toFixed(1) + " " + (cy - 3).toFixed(1) +
+          " L " + (cx + 1.5).toFixed(1) + " " + cy.toFixed(1) +
+          " L " + (cx - 2.5).toFixed(1) + " " + (cy + 3).toFixed(1));
+        chevron.setAttribute("fill", "none");
+        chevron.setAttribute("stroke", "#ffffff");
+        chevron.setAttribute("stroke-width", "1.5");
+        chevron.setAttribute("stroke-linecap", "round");
+        chevron.setAttribute("stroke-linejoin", "round");
+        grp.appendChild(chevron);
+      }
+
+      var days = Math.max(1, Math.ceil((iv.endT - iv.startT) / 86400000));
+      if (barW >= 44) {
+        var dLbl = document.createElementNS(svgNS, "text");
+        dLbl.setAttribute("x", (x1 + barW / 2 - (iv.ongoing ? 4 : 0)).toFixed(1));
+        dLbl.setAttribute("y", (cy + 3.2).toFixed(1));
+        dLbl.setAttribute("text-anchor", "middle");
+        dLbl.setAttribute("font-size", "9.5");
+        dLbl.setAttribute("font-weight", "600");
+        dLbl.setAttribute("fill", "#ffffff");
+        dLbl.textContent = days + "d";
+        grp.appendChild(dLbl);
+      }
+
+      var tipParts = [
+        iv.fullName,
+        "Start: " + formatDateTime(iv.startRaw),
+        "Stop: " + (iv.ongoing ? "Ongoing" : formatDateTime(iv.endRaw)),
+        "Duration: " + days + " day" + (days === 1 ? "" : "s")
+      ];
+      if (iv.dose) tipParts.push(iv.dose);
+      if (iv.status) tipParts.push("Status: " + iv.status);
+      var tip = document.createElementNS(svgNS, "title");
+      tip.textContent = tipParts.join("\n");
+      grp.appendChild(tip);
+
+      svg.appendChild(grp);
+    });
+  });
+
+  container.appendChild(svg);
+
+  var legend = document.createElement("div");
+  legend.className = "chart-legend";
+  legend.innerHTML =
+    '<span><span class="legend-swatch legend-swatch-ongoing"></span>Ongoing (no stop date)</span>' +
+    '<span><span class="legend-swatch legend-swatch-completed"></span>Completed (stop date set)</span>';
+  container.appendChild(legend);
+
+  if (undatedNames.length) {
+    var undatedNote = document.createElement("p");
+    undatedNote.className = "muted antibiotics-undated";
+    undatedNote.textContent = "No start date recorded: " + undatedNames.join(", ");
+    container.appendChild(undatedNote);
+  }
 }
 
 function renderReportList(container, reports, emptyText) {
