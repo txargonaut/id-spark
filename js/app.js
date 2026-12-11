@@ -12,7 +12,6 @@ import {
   renderAntibiotics
 } from "./render.js";
 import { generateHospitalCourse } from "./gemini.js";
-import { createHealthLink } from "./shl.js";
 
 var params = new URLSearchParams(location.search);
 var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
@@ -30,12 +29,6 @@ document.getElementById("sign-out").addEventListener("click", function (event) {
   event.preventDefault();
   sessionStorage.clear();
   location.href = "./";
-});
-
-document.getElementById("share").addEventListener("click", function () {
-  createHealthLink(summary).catch(function (error) {
-    document.getElementById("share-status").textContent = error.message || String(error);
-  });
 });
 
 document.getElementById("course-refresh").addEventListener("click", function () {
@@ -65,7 +58,7 @@ document.getElementById("course-copy").addEventListener("click", function () {
   }
 });
 
-// Load patient, provider, clinical observations, reports, notes, and IPS sections.
+// Load patient, provider, clinical observations, reports, notes, and conditions.
 function loadSummary(client) {
   if (GEMINI_PROXY_URL && GEMINI_PROXY_URL !== "YOUR_CLOUD_RUN_URL") {
     fetch(GEMINI_PROXY_URL.replace(/\/+$/, "") + "/health").catch(function () { });
@@ -84,7 +77,6 @@ function loadSummary(client) {
     search(client, "Condition", id, 100),
     search(client, "AllergyIntolerance", id, 100),
     search(client, "MedicationRequest", id, 100),
-    search(client, "Immunization", id, 100),
     search(client, "Observation", id, 200),
     search(client, "DocumentReference", id, 50),
     search(client, "DiagnosticReport", id, 100),
@@ -96,11 +88,10 @@ function loadSummary(client) {
       problems: rows[2],
       allergies: rows[3],
       medications: rows[4],
-      immunizations: rows[5],
-      results: rows[6],
-      documents: rows[7],
-      reports: rows[8],
-      encounters: rows[9]
+      results: rows[5],
+      documents: rows[6],
+      reports: rows[7],
+      encounters: rows[8]
     };
     return summary;
   });

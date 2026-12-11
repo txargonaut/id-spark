@@ -1,12 +1,12 @@
 # SMART Provider App
 
-A provider-facing SMART on FHIR app for GitHub Pages. A provider signs in against the SMART Health IT R4 sandbox and chooses a patient. The app builds an International Patient Summary from that record and can create a SMART Health Link for it.
+A provider-facing SMART on FHIR app for GitHub Pages. A provider signs in against the SMART Health IT R4 sandbox and chooses a patient. The app builds a hospital course summary and clinical dashboard from that record.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | App home and OAuth redirect target. Shows an International Patient Summary and can create a SMART Health Link. |
+| `index.html` | App home and OAuth redirect target. Shows the patient dashboard and hospital course summary. |
 | `launch.html` | Provider standalone launch. Loads `js/launch.js` to call `FHIR.oauth2.authorize()`. |
 | `health.html` | Static hosting smoke check. |
 | `css/styles.css` | Application layout and component styles. |
@@ -16,8 +16,7 @@ A provider-facing SMART on FHIR app for GitHub Pages. A provider signs in agains
 | `js/app.js` | Application entry point, FHIR data loading, and event handlers. |
 | `js/render.js` | Dashboard section renderers (demographics, allergies, clinical notes, fever curve, labs, microbiology, imaging, medications, antibiotics). |
 | `js/gemini.js` | Clinical context assembly and Gemini Interactions API streaming for the hospital course summary. |
-| `js/shl.js` | International Patient Summary bundle construction, encryption, and SMART Health Link / QR generation. |
-| `js/utils.js` | Shared date, FHIR coding, observation formatting, and encoding helpers. |
+| `js/utils.js` | Shared date, FHIR coding, observation formatting, and clipboard helpers. |
 | `images/` | App logo (`logo.png`), favicons (`favicon.ico`, `favicon.png`), and touch icon (`apple-touch-icon.png`). |
 | `.nojekyll` | Serves the files as-is on GitHub Pages. |
 | `README.md` | Publishing instructions and how to sign in. |
@@ -26,7 +25,7 @@ A provider-facing SMART on FHIR app for GitHub Pages. A provider signs in agains
 
 1. Put these files, including `.nojekyll`, at the root of a GitHub project repository and push them to `main`.
 2. In **Settings → Pages → Build and deployment**, select **Deploy from a branch**, then **main** and **/(root)**. Save.
-3. After deployment, open `launch.html`, sign in as a provider, and select a patient. The app opens `index.html` and shows the summary sections. **Create health link** encrypts the summary, hosts it on the public [SHL demo API](https://api.vaxx.link), and shows a QR code you can scan right away.
+3. After deployment, open `launch.html`, sign in as a provider, and select a patient. The app opens `index.html` and shows the summary sections.
 
 | Page | Default GitHub Pages URL |
 | --- | --- |
@@ -38,4 +37,4 @@ These URLs assume a project site with the default domain. A repository named `<o
 
 ## Provider sign-in
 
-`launch.html` starts a provider standalone launch at the [SMART Health IT R4 sandbox](https://launch.smarthealthit.org/). The scope includes `launch/patient`, `openid`, `fhirUser`, `patient/Patient.read`, and the summary resources (AllergyIntolerance, Condition, MedicationRequest, Immunization, Observation). The sandbox does not implement `Patient/$summary`, so `index.html` assembles the [International Patient Summary](https://hl7.org/fhir/uv/ips/) in the browser. **Create health link** encrypts that document and hosts it on the public [SHL demo API](https://api.vaxx.link), then builds a [SMART Health Link](https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html) you can scan in the [viewer](https://viewer.tcpdev.org/). [HL7 SMART App Launch](https://hl7.org/fhir/smart-app-launch/app-launch.html)
+`launch.html` starts a provider standalone launch at the [SMART Health IT R4 sandbox](https://launch.smarthealthit.org/). The scope includes `launch/patient`, `openid`, `fhirUser`, `patient/Patient.read`, and the clinical resources (AllergyIntolerance, Condition, MedicationRequest, Immunization, Observation). [HL7 SMART App Launch](https://hl7.org/fhir/smart-app-launch/app-launch.html)

@@ -180,10 +180,3 @@ export function computeAgeYears(birthDate) {
   if (today.getMonth() < month || (today.getMonth() === month && today.getDate() < day)) age -= 1;
   return age;
 }
-
-export function base64url(value) {
-  var bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
-  var binary = "";
-  bytes.forEach(function (byte) { binary += String.fromCharCode(byte); });
-  return btoa(binary).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_");
-}

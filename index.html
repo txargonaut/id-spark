@@ -9,7 +9,6 @@
   <link rel="icon" type="image/png" href="images/favicon.png">
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <link rel="stylesheet" href="css/styles.css">
   <script src="js/auth-preload.js"></script>
 </head>
@@ -30,7 +29,7 @@
       </header>
       <h1>Hospital Course Summary</h1>
       <p>Sign in as a provider and choose patient <b>Robert James Miller</b>. This app builds a hospital course
-        summary from the sandbox FHIR resources using Google Gemini, as well as a SMART Health Link you can scan.</p>
+        summary from the sandbox FHIR resources using Google Gemini.</p>
       <div class="auth-actions">
         <a href="./launch.html" class="btn btn-primary">Sign in</a>
         <a href="./health.html" class="btn btn-secondary">Health check</a>
@@ -178,22 +177,10 @@
         </section>
       </div>
 
-      <!-- Row 5: SMART Health Link (bottom) -->
-      <section class="card">
-        <h2>SMART Health Link</h2>
-        <p class="muted">Creates a SMART Health Link and hosts the encrypted summary on the public SHL demo server so
-          you can scan right away.</p>
-        <p><button id="share" type="button">Create health link</button></p>
-        <p id="share-status" class="muted"></p>
-        <textarea id="share-link" hidden readonly></textarea>
-        <p id="qr" aria-label="QR code for the SMART Health Link"></p>
-      </section>
-
       <div class="footer-actions">
         <a href="./" id="sign-out" class="btn btn-signout">Sign out</a>
       </div>
     </section>
-
     <p id="error" class="error" hidden></p>
   </main>
   <script type="module" src="js/app.js"></script>
