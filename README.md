@@ -8,7 +8,6 @@ A provider-facing SMART on FHIR app for GitHub Pages. A provider signs in agains
 | --- | --- |
 | `index.html` | App home and OAuth redirect target. Shows the patient dashboard and hospital course summary. |
 | `launch.html` | Provider standalone launch. Loads `js/launch.js` to call `FHIR.oauth2.authorize()`. |
-| `health.html` | Static hosting smoke check. |
 | `css/styles.css` | Application layout and component styles. |
 | `js/auth-preload.js` | Synchronous preload check that applies `auth-loading` before first paint when returning from SMART auth. |
 | `js/launch.js` | Provider standalone launch script for `launch.html`. |
@@ -30,7 +29,6 @@ A provider-facing SMART on FHIR app for GitHub Pages. A provider signs in agains
 | Page | Default GitHub Pages URL |
 | --- | --- |
 | App, after sign-in | `https://<owner>.github.io/<repo>/` |
-| Health check | `https://<owner>.github.io/<repo>/health.html` |
 | Provider sign-in | `https://<owner>.github.io/<repo>/launch.html` |
 
 These URLs assume a project site with the default domain. A repository named `<owner>.github.io` publishes at `https://<owner>.github.io/`, with the file paths directly under that root. [GitHub Pages setup](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
