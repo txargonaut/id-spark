@@ -942,7 +942,7 @@ function renderAntibioticTimeline(container, antibiotics, context) {
       rect.setAttribute("height", barH);
       rect.setAttribute("rx", "4");
       rect.setAttribute("ry", "4");
-      rect.setAttribute("fill", iv.ongoing ? "#0f62fe" : "#0e7490");
+      rect.setAttribute("fill", iv.ongoing ? "#0f62fe" : "#ea580c");
       grp.appendChild(rect);
 
       if (iv.ongoing && barW >= 18) {
