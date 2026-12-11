@@ -333,8 +333,8 @@ export function renderFeverCurve(observations) {
     return;
   }
 
-  var W = 560, H = 220;
-  var pad = { top: 18, right: 20, bottom: 38, left: 46 };
+  var W = 560, H = 125;
+  var pad = { top: 12, right: 20, bottom: 25, left: 46 };
   var plotW = W - pad.left - pad.right;
   var plotH = H - pad.top - pad.bottom;
 
@@ -401,7 +401,7 @@ export function renderFeverCurve(observations) {
   var polyline = document.createElementNS(svgNS, "polyline");
   polyline.setAttribute("fill", "none");
   polyline.setAttribute("stroke", "#0f62fe");
-  polyline.setAttribute("stroke-width", "2.2");
+  polyline.setAttribute("stroke-width", "2");
   polyline.setAttribute("stroke-linejoin", "round");
   polyline.setAttribute("stroke-linecap", "round");
   polyline.setAttribute("points", pointsAttr);
@@ -412,7 +412,7 @@ export function renderFeverCurve(observations) {
     var circle = document.createElementNS(svgNS, "circle");
     circle.setAttribute("cx", xOf(p.t).toFixed(1));
     circle.setAttribute("cy", yOf(p.c).toFixed(1));
-    circle.setAttribute("r", "4");
+    circle.setAttribute("r", "3.5");
     circle.setAttribute("fill", p.c >= 38.0 ? "#b42318" : "#0f62fe");
     circle.setAttribute("stroke", "#ffffff");
     circle.setAttribute("stroke-width", "1.5");
@@ -423,21 +423,7 @@ export function renderFeverCurve(observations) {
   });
 
   // X-axis start, middle, end labels
-  var tickIndices = temps.length > 2 ? [0, Math.floor(temps.length / 2), temps.length - 1] : [0, temps.length - 1];
-  var seenTick = {};
-  tickIndices.forEach(function (idx) {
-    if (seenTick[idx]) return;
-    seenTick[idx] = true;
-    var p = temps[idx];
-    var xl = document.createElementNS(svgNS, "text");
-    xl.setAttribute("x", xOf(p.t).toFixed(1));
-    xl.setAttribute("y", H - 10);
-    xl.setAttribute("text-anchor", idx === 0 ? "start" : (idx === temps.length - 1 ? "end" : "middle"));
-    xl.setAttribute("font-size", "10");
-    xl.setAttribute("fill", "#5a6778");
-    xl.textContent = formatShortDate(p.rawDate);
-    svg.appendChild(xl);
-  });
+  appendTimeAxisLabels(svg, svgNS, temps, xOf, H - 6);
 
   holder.appendChild(svg);
 
@@ -447,6 +433,203 @@ export function renderFeverCurve(observations) {
     '<span><span class="legend-dot legend-dot-febrile"></span>Febrile (&ge; 38.0 °C)</span>' +
     '<span><span class="legend-dot legend-dot-afebrile"></span>Afebrile (&lt; 38.0 °C)</span>' +
     '<span>--- 38.0 °C threshold</span>';
+  holder.appendChild(legend);
+}
+
+function appendTimeAxisLabels(svg, svgNS, points, xOf, yPos) {
+  var tickIndices = points.length > 2 ? [0, Math.floor(points.length / 2), points.length - 1] : [0, points.length - 1];
+  var seenTick = {};
+  tickIndices.forEach(function (idx) {
+    if (seenTick[idx]) return;
+    seenTick[idx] = true;
+    var p = points[idx];
+    var xl = document.createElementNS(svgNS, "text");
+    xl.setAttribute("x", xOf(p.t).toFixed(1));
+    xl.setAttribute("y", yPos);
+    xl.setAttribute("text-anchor", idx === 0 ? "start" : (idx === points.length - 1 ? "end" : "middle"));
+    xl.setAttribute("font-size", "10");
+    xl.setAttribute("fill", "#5a6778");
+    xl.textContent = formatShortDate(p.rawDate);
+    svg.appendChild(xl);
+  });
+}
+
+var WBC_LOINC_CODES = ["6690-2", "26464-8", "804-5", "33256-9"];
+
+function isWbcObservation(obs) {
+  return WBC_LOINC_CODES.some(function (code) { return hasLoinc(obs, code); });
+}
+
+function normalizeWbcValue(val, unitRaw) {
+  var unit = (unitRaw || "").toLowerCase();
+  var hasRawPerVolume = unit.indexOf("/ul") !== -1 ||
+    unit.indexOf("/µl") !== -1 ||
+    unit.indexOf("/mcl") !== -1 ||
+    unit.indexOf("/mm3") !== -1;
+  var hasThousandsPrefix = unit.indexOf("10*3") !== -1 ||
+    unit.indexOf("10^3") !== -1 ||
+    unit.indexOf("10e3") !== -1 ||
+    unit.indexOf("k") !== -1 ||
+    unit.indexOf("thou") !== -1;
+  if (hasRawPerVolume && !hasThousandsPrefix) {
+    return val / 1000;
+  }
+  return val;
+}
+
+export function renderWbcCurve(observations) {
+  var holder = document.getElementById("wbc-chart");
+  holder.textContent = "";
+
+  var wbcs = (observations || [])
+    .filter(function (o) {
+      return isWbcObservation(o) && o.valueQuantity && o.valueQuantity.value != null && obsTime(o);
+    })
+    .map(function (o) {
+      var val = normalizeWbcValue(Number(o.valueQuantity.value), o.valueQuantity.unit || o.valueQuantity.code || "");
+      return { t: dateValue(obsTime(o)), rawDate: obsTime(o), wbc: val };
+    })
+    .filter(function (p) { return !isNaN(p.wbc); })
+    .sort(function (a, b) { return a.t - b.t; });
+
+  if (!wbcs.length) {
+    var empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "No WBC count observations recorded.";
+    holder.appendChild(empty);
+    return;
+  }
+
+  var W = 560, H = 125;
+  var pad = { top: 12, right: 20, bottom: 25, left: 46 };
+  var plotW = W - pad.left - pad.right;
+  var plotH = H - pad.top - pad.bottom;
+
+  var LOW_WBC = 4.0;
+  var HIGH_WBC = 11.0;
+
+  var vals = wbcs.map(function (p) { return p.wbc; });
+  var rawMin = Math.max(0, Math.min.apply(null, vals.concat([LOW_WBC])) - 1);
+  var rawMax = Math.max.apply(null, vals.concat([HIGH_WBC + 1])) + 1;
+  var rawStep = (rawMax - rawMin) / 4;
+  var niceSteps = [1, 2, 4, 5, 10, 20, 25, 50, 100];
+  var step = niceSteps[niceSteps.length - 1];
+  for (var s = 0; s < niceSteps.length; s++) {
+    if (niceSteps[s] >= rawStep) {
+      step = niceSteps[s];
+      break;
+    }
+  }
+  var minW = Math.floor(rawMin / step) * step;
+  var maxW = Math.ceil(rawMax / step) * step;
+  if (maxW <= minW) maxW = minW + step;
+
+  var minT = wbcs[0].t;
+  var maxT = wbcs[wbcs.length - 1].t;
+  if (maxT === minT) maxT = minT + 3600000;
+
+  function xOf(t) { return pad.left + ((t - minT) / (maxT - minT)) * plotW; }
+  function yOf(w) { return pad.top + (1 - (w - minW) / (maxW - minW)) * plotH; }
+
+  var svgNS = "http://www.w3.org/2000/svg";
+  var svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "White blood cell count over time in thousands per microliter");
+
+  // Subtle normal-range band (4.0–11.0 ×10³/µL)
+  var bandUpper = Math.min(HIGH_WBC, maxW);
+  var bandLower = Math.max(LOW_WBC, minW);
+  if (bandUpper > bandLower) {
+    var yTop = yOf(bandUpper);
+    var yBot = yOf(bandLower);
+    var band = document.createElementNS(svgNS, "rect");
+    band.setAttribute("x", pad.left);
+    band.setAttribute("y", yTop.toFixed(1));
+    band.setAttribute("width", plotW);
+    band.setAttribute("height", Math.max(0, yBot - yTop).toFixed(1));
+    band.setAttribute("fill", "rgba(14, 116, 144, 0.08)");
+    svg.appendChild(band);
+  }
+
+  // Horizontal grid lines and Y-axis tick labels
+  for (var w = minW; w <= maxW + 0.001; w += step) {
+    var y = yOf(w);
+    var grid = document.createElementNS(svgNS, "line");
+    grid.setAttribute("x1", pad.left);
+    grid.setAttribute("x2", W - pad.right);
+    grid.setAttribute("y1", y.toFixed(1));
+    grid.setAttribute("y2", y.toFixed(1));
+    grid.setAttribute("stroke", "#e5eaf0");
+    grid.setAttribute("stroke-width", "1");
+    svg.appendChild(grid);
+
+    var lbl = document.createElementNS(svgNS, "text");
+    lbl.setAttribute("x", pad.left - 6);
+    lbl.setAttribute("y", (y + 3).toFixed(1));
+    lbl.setAttribute("text-anchor", "end");
+    lbl.setAttribute("font-size", "10");
+    lbl.setAttribute("fill", "#5a6778");
+    lbl.textContent = String(Math.round(w));
+    svg.appendChild(lbl);
+  }
+
+  // Normal range threshold lines (4.0 and 11.0)
+  [LOW_WBC, HIGH_WBC].forEach(function (threshold) {
+    if (threshold >= minW && threshold <= maxW) {
+      var ty = yOf(threshold);
+      var tline = document.createElementNS(svgNS, "line");
+      tline.setAttribute("x1", pad.left);
+      tline.setAttribute("x2", W - pad.right);
+      tline.setAttribute("y1", ty.toFixed(1));
+      tline.setAttribute("y2", ty.toFixed(1));
+      tline.setAttribute("stroke", "#d97706");
+      tline.setAttribute("stroke-width", "1.1");
+      tline.setAttribute("stroke-dasharray", "4 3");
+      svg.appendChild(tline);
+    }
+  });
+
+  // Line path
+  var pointsAttr = wbcs.map(function (p) {
+    return xOf(p.t).toFixed(1) + "," + yOf(p.wbc).toFixed(1);
+  }).join(" ");
+  var polyline = document.createElementNS(svgNS, "polyline");
+  polyline.setAttribute("fill", "none");
+  polyline.setAttribute("stroke", "#0e7490");
+  polyline.setAttribute("stroke-width", "2");
+  polyline.setAttribute("stroke-linejoin", "round");
+  polyline.setAttribute("stroke-linecap", "round");
+  polyline.setAttribute("points", pointsAttr);
+  svg.appendChild(polyline);
+
+  // Data points + tooltips
+  wbcs.forEach(function (p) {
+    var abnormal = p.wbc > HIGH_WBC || p.wbc < LOW_WBC;
+    var circle = document.createElementNS(svgNS, "circle");
+    circle.setAttribute("cx", xOf(p.t).toFixed(1));
+    circle.setAttribute("cy", yOf(p.wbc).toFixed(1));
+    circle.setAttribute("r", "3.5");
+    circle.setAttribute("fill", abnormal ? "#b42318" : "#0e7490");
+    circle.setAttribute("stroke", "#ffffff");
+    circle.setAttribute("stroke-width", "1.5");
+    var tip = document.createElementNS(svgNS, "title");
+    tip.textContent = p.wbc.toFixed(1) + " ×10³/µL · " + formatDateTime(p.rawDate);
+    circle.appendChild(tip);
+    svg.appendChild(circle);
+  });
+
+  // X-axis start, middle, end labels
+  appendTimeAxisLabels(svg, svgNS, wbcs, xOf, H - 6);
+
+  holder.appendChild(svg);
+
+  var legend = document.createElement("div");
+  legend.className = "chart-legend";
+  legend.innerHTML =
+    '<span><span class="legend-dot legend-dot-febrile"></span>Abnormal (&lt; 4.0 or &gt; 11.0)</span>' +
+    '<span><span class="legend-dot legend-dot-wbc-normal"></span>Normal (4.0–11.0)</span>' +
+    '<span>--- Normal range (4.0–11.0 &times;10&sup3;/&mu;L)</span>';
   holder.appendChild(legend);
 }
 

@@ -5,6 +5,7 @@ import {
   renderAllergies,
   renderClinicalNotes,
   renderFeverCurve,
+  renderWbcCurve,
   renderLatestLabs,
   renderMicrobiology,
   renderImaging,
@@ -120,6 +121,7 @@ function showSummary(data) {
   renderAllergies(data.allergies);
   renderClinicalNotes(data.documents, data.encounters);
   renderFeverCurve(data.results);
+  renderWbcCurve(data.results);
   renderLatestLabs(data.results);
   renderMicrobiology(data.reports, data.results);
   renderImaging(data.reports);

@@ -135,26 +135,35 @@
         </div>
       </section>
 
-      <!-- Row 3: Fever curve (left) | Most recent labs (right) -->
+      <!-- Row 3: Fever curve & WBC count (left) | Most recent labs (right) -->
       <div class="row-two-col">
-        <section class="card" aria-label="Fever curve">
-          <h2>Fever Curve</h2>
-          <div id="fever-chart" class="chart-wrap"></div>
-        </section>
+        <div class="chart-stack">
+          <section class="card chart-card" aria-label="Fever curve">
+            <h2>Fever Curve</h2>
+            <div id="fever-chart" class="chart-wrap"></div>
+          </section>
 
-        <section class="card" aria-label="Most recent labs">
+          <section class="card chart-card" aria-label="WBC count">
+            <h2>WBC Count</h2>
+            <div id="wbc-chart" class="chart-wrap"></div>
+          </section>
+        </div>
+
+        <section class="card labs-card" aria-label="Most recent labs">
           <h2>Most Recent Labs</h2>
-          <div class="labs-scroll">
-            <table class="labs-table">
-              <thead>
-                <tr>
-                  <th>Test</th>
-                  <th>Result</th>
-                  <th>Collected</th>
-                </tr>
-              </thead>
-              <tbody id="labs-body"></tbody>
-            </table>
+          <div class="labs-scroll-wrap">
+            <div class="labs-scroll">
+              <table class="labs-table">
+                <thead>
+                  <tr>
+                    <th>Test</th>
+                    <th>Result</th>
+                    <th>Collected</th>
+                  </tr>
+                </thead>
+                <tbody id="labs-body"></tbody>
+              </table>
+            </div>
           </div>
         </section>
       </div>

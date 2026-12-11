@@ -156,6 +156,33 @@ button {
   align-items: stretch;
 }
 
+.chart-stack {
+  display: grid;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.chart-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0.75rem 1.15rem;
+}
+
+.chart-card h2 {
+  margin-bottom: 0.4rem;
+}
+
+.chart-card .chart-wrap {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.chart-card .chart-legend {
+  margin-top: 0.25rem;
+}
+
 .row-three-col {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -393,7 +420,7 @@ button {
   padding: 0.75rem 0.9rem;
 }
 
-/* Charts (Fever curve & Antibiotics timeline) */
+/* Charts (Fever curve, WBC count & Antibiotics timeline) */
 .chart-wrap {
   width: 100%;
 }
@@ -430,6 +457,10 @@ button {
   background: var(--accent);
 }
 
+.legend-dot-wbc-normal {
+  background: var(--teal);
+}
+
 .legend-swatch {
   display: inline-block;
   width: 12px;
@@ -453,8 +484,20 @@ button {
 }
 
 /* Labs table */
+.labs-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.labs-scroll-wrap {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 18rem;
+}
+
 .labs-scroll {
-  max-height: 18rem;
+  position: absolute;
+  inset: 0;
   overflow-y: auto;
 }
 
@@ -611,5 +654,16 @@ button {
 
   .row-course> :first-child {
     grid-column: auto;
+  }
+
+  .labs-scroll-wrap {
+    position: static;
+    flex: none;
+    min-height: 0;
+  }
+
+  .labs-scroll {
+    position: static;
+    max-height: 18rem;
   }
 }
