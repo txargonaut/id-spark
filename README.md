@@ -7,8 +7,18 @@ A provider-facing SMART on FHIR app for GitHub Pages. A provider signs in agains
 | File | Purpose |
 | --- | --- |
 | `index.html` | App home and OAuth redirect target. Shows an International Patient Summary and can create a SMART Health Link. |
-| `launch.html` | Provider standalone launch. Calls `FHIR.oauth2.authorize()`. |
+| `launch.html` | Provider standalone launch. Loads `js/launch.js` to call `FHIR.oauth2.authorize()`. |
 | `health.html` | Static hosting smoke check. |
+| `css/styles.css` | Application layout and component styles. |
+| `js/auth-preload.js` | Synchronous preload check that applies `auth-loading` before first paint when returning from SMART auth. |
+| `js/launch.js` | Provider standalone launch script for `launch.html`. |
+| `js/config.js` | Configuration constants (`GEMINI_PROXY_URL`, `GEMINI_MODEL`). |
+| `js/app.js` | Application entry point, FHIR data loading, and event handlers. |
+| `js/render.js` | Dashboard section renderers (demographics, allergies, clinical notes, fever curve, labs, microbiology, imaging, medications, antibiotics). |
+| `js/gemini.js` | Clinical context assembly and Gemini Interactions API streaming for the hospital course summary. |
+| `js/shl.js` | International Patient Summary bundle construction, encryption, and SMART Health Link / QR generation. |
+| `js/utils.js` | Shared date, FHIR coding, observation formatting, and encoding helpers. |
+| `images/` | App logo (`logo.png`), favicons (`favicon.ico`, `favicon.png`), and touch icon (`apple-touch-icon.png`). |
 | `.nojekyll` | Serves the files as-is on GitHub Pages. |
 | `README.md` | Publishing instructions and how to sign in. |
 
