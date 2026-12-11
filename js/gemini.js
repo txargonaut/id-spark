@@ -34,8 +34,26 @@ export async function generateIdProblemList(data) {
     loadingMessage: "Generating ID problem list with Gemini…",
     errorPrefix: "Could not generate ID problem list: ",
     systemInstruction: "You are an experienced Infectious Diseases physician constructing an infectious disease problem list from all provided FHIR data. Output plain text only (no Markdown bold or italics, no code fences, and no introductory or concluding commentary). Precede each infectious disease problem with '# ' (for example, '# Community-acquired pneumonia'). Directly beneath each problem, provide a hyphenated list ('- ...') with NO MORE THAN 3 bullets per problem, including only the most critical points that would inform medical decision-making. Focus strictly on pertinent diagnostic test results and objective findings only (such as microbiology and susceptibility results, imaging findings, and key laboratory results); omit subjective symptoms, vital signs, and narrative history. Write in a short telegraphic style typical of a physician rather than complete sentences. Separate distinct problems with a single blank line. Only state facts present in the provided FHIR data. If no infectious disease problems are evident, output '# No active infectious disease problems identified' followed by up to 3 brief objective supporting bullets.",
-    inputPrefix: "Construct an infectious disease problem list (no more than 3 objective bullets per problem) focusing on pertinent diagnostic test results and objective findings using all of the following FHIR data:\n\n"
+    inputPrefix: "Construct an infectious disease problem list (no more than 3 objective bullets per problem) focusing on pertinent diagnostic test results and objective findings using all of the following FHIR data:\n\n",
+    renderText: renderIdProblemListText
   });
+}
+
+function renderIdProblemListText(bodyEl, text) {
+  var frag = document.createDocumentFragment();
+  var lines = text.split(/\r?\n/);
+  for (var i = 0; i < lines.length; i++) {
+    if (i > 0) frag.appendChild(document.createTextNode("\n"));
+    if (/^\s*#\s/.test(lines[i])) {
+      var strong = document.createElement("strong");
+      strong.textContent = lines[i];
+      frag.appendChild(strong);
+    } else {
+      frag.appendChild(document.createTextNode(lines[i]));
+    }
+  }
+  bodyEl.textContent = "";
+  bodyEl.appendChild(frag);
 }
 
 async function streamGeminiInteraction(opts) {
@@ -116,7 +134,8 @@ async function streamGeminiInteraction(opts) {
           if (evt.event_type === "step.delta" && evt.delta && evt.delta.type === "text" && evt.delta.text) {
             text += evt.delta.text;
             bodyEl.className = "course-body";
-            bodyEl.textContent = text;
+            if (opts.renderText) opts.renderText(bodyEl, text);
+            else bodyEl.textContent = text;
           } else if (evt.event_type === "interaction.completed" && !text && evt.interaction) {
             text = extractInteractionText(evt.interaction);
           }
@@ -132,7 +151,8 @@ async function streamGeminiInteraction(opts) {
     }
 
     bodyEl.className = "course-body";
-    bodyEl.textContent = text.trim();
+    if (opts.renderText) opts.renderText(bodyEl, text.trim());
+    else bodyEl.textContent = text.trim();
     copyBtn.disabled = false;
   } catch (error) {
     copyBtn.disabled = true;
