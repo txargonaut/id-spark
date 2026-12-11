@@ -12,7 +12,7 @@ import {
   renderMedications,
   renderAntibiotics
 } from "./render.js";
-import { generateHospitalCourse } from "./gemini.js";
+import { generateHospitalCourse, generateIdProblemList } from "./gemini.js";
 
 var params = new URLSearchParams(location.search);
 var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
@@ -32,32 +32,41 @@ document.getElementById("sign-out").addEventListener("click", function (event) {
   location.href = "./";
 });
 
+function wireCopyButton(buttonId, bodyId) {
+  document.getElementById(buttonId).addEventListener("click", function () {
+    var btn = this;
+    var bodyEl = document.getElementById(bodyId);
+    var text = (bodyEl.textContent || "").trim();
+    if (!text || bodyEl.classList.contains("muted") || bodyEl.classList.contains("error")) return;
+
+    function markCopied() {
+      btn.textContent = "Copied!";
+      clearTimeout(btn._copyTimer);
+      btn._copyTimer = setTimeout(function () {
+        btn.textContent = "Copy";
+      }, 1500);
+    }
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(markCopied).catch(function () {
+        fallbackCopyText(text, markCopied);
+      });
+    } else {
+      fallbackCopyText(text, markCopied);
+    }
+  });
+}
+
 document.getElementById("course-refresh").addEventListener("click", function () {
   if (summary) generateHospitalCourse(summary);
 });
 
-document.getElementById("course-copy").addEventListener("click", function () {
-  var btn = this;
-  var bodyEl = document.getElementById("course-body");
-  var text = (bodyEl.textContent || "").trim();
-  if (!text || bodyEl.classList.contains("muted") || bodyEl.classList.contains("error")) return;
-
-  function markCopied() {
-    btn.textContent = "Copied!";
-    clearTimeout(btn._copyTimer);
-    btn._copyTimer = setTimeout(function () {
-      btn.textContent = "Copy";
-    }, 1500);
-  }
-
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(markCopied).catch(function () {
-      fallbackCopyText(text, markCopied);
-    });
-  } else {
-    fallbackCopyText(text, markCopied);
-  }
+document.getElementById("id-problems-refresh").addEventListener("click", function () {
+  if (summary) generateIdProblemList(summary);
 });
+
+wireCopyButton("course-copy", "course-body");
+wireCopyButton("id-problems-copy", "id-problems-body");
 
 // Load patient, provider, clinical observations, reports, notes, and conditions.
 function loadSummary(client) {
@@ -81,7 +90,8 @@ function loadSummary(client) {
     search(client, "Observation", id, 200),
     search(client, "DocumentReference", id, 50),
     search(client, "DiagnosticReport", id, 100),
-    search(client, "Encounter", id, 50)
+    search(client, "Encounter", id, 50),
+    search(client, "Immunization", id, 100)
   ]).then(function (rows) {
     summary = {
       patient: rows[0],
@@ -92,7 +102,8 @@ function loadSummary(client) {
       results: rows[5],
       documents: rows[6],
       reports: rows[7],
-      encounters: rows[8]
+      encounters: rows[8],
+      immunizations: rows[9]
     };
     return summary;
   });
@@ -133,6 +144,7 @@ function showSummary(data) {
     reports: data.reports
   });
   generateHospitalCourse(data);
+  generateIdProblemList(data);
 }
 
 function showError(error) {

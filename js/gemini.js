@@ -11,24 +11,52 @@ import {
 } from "./utils.js";
 
 export async function generateHospitalCourse(data) {
-  var bodyEl = document.getElementById("course-body");
-  var btn = document.getElementById("course-refresh");
-  var copyBtn = document.getElementById("course-copy");
+  return streamGeminiInteraction({
+    data: data,
+    bodyEl: document.getElementById("course-body"),
+    refreshBtn: document.getElementById("course-refresh"),
+    copyBtn: document.getElementById("course-copy"),
+    unconfiguredMessage: "Set GEMINI_PROXY_URL in js/config.js to your deployed Cloud Run proxy URL to generate the hospital course summary.",
+    loadingMessage: "Generating hospital course summary with Gemini…",
+    errorPrefix: "Could not generate hospital course summary: ",
+    systemInstruction: "You are an experienced Infectious Diseases physician writing a concise, clinically accurate hospital course summary in preparation for doing a consult. Synthesize the patient's presentation, key diagnostics (labs, microbiology, imaging), fever/vital trends, antimicrobial/medical therapy, and clinical trajectory. Use plain text to output 1-2 paragraphs in narrative form. Only state facts present in the provided FHIR data.",
+    inputPrefix: "Write a coherent hospital course summary using all of the following FHIR data:\n\n"
+  });
+}
+
+export async function generateIdProblemList(data) {
+  return streamGeminiInteraction({
+    data: data,
+    bodyEl: document.getElementById("id-problems-body"),
+    refreshBtn: document.getElementById("id-problems-refresh"),
+    copyBtn: document.getElementById("id-problems-copy"),
+    unconfiguredMessage: "Set GEMINI_PROXY_URL in js/config.js to your deployed Cloud Run proxy URL to generate the ID problem list.",
+    loadingMessage: "Generating ID problem list with Gemini…",
+    errorPrefix: "Could not generate ID problem list: ",
+    systemInstruction: "You are an experienced Infectious Diseases physician constructing an infectious disease problem list from all provided FHIR data. Output plain text only (no Markdown bold or italics, no code fences, and no introductory or concluding commentary). Precede each infectious disease problem with '# ' (for example, '# Community-acquired pneumonia'). Directly beneath each problem, provide a concise hyphenated list ('- ...') of pertinent clinical details that would inform an infectious disease physician's clinical decision-making, such as presentation and onset, fever and vital trends, relevant lab results and trends, microbiology and susceptibility findings, imaging findings, current and prior antimicrobial therapy with dates and durations, relevant medication allergies, renal/hepatic function or comorbidities affecting therapy, relevant immunization history, and clinical trajectory. Separate distinct problems with a single blank line. Only state facts present in the provided FHIR data. If no infectious disease problems are evident, output '# No active infectious disease problems identified' followed by brief supporting clinical details.",
+    inputPrefix: "Construct an infectious disease problem list with pertinent clinical decision-making details using all of the following FHIR data:\n\n"
+  });
+}
+
+async function streamGeminiInteraction(opts) {
+  var bodyEl = opts.bodyEl;
+  var btn = opts.refreshBtn;
+  var copyBtn = opts.copyBtn;
 
   if (!GEMINI_PROXY_URL || GEMINI_PROXY_URL === "YOUR_CLOUD_RUN_URL") {
     copyBtn.disabled = true;
     bodyEl.className = "course-body muted";
-    bodyEl.textContent = "Set GEMINI_PROXY_URL in js/config.js to your deployed Cloud Run proxy URL to generate the hospital course summary.";
+    bodyEl.textContent = opts.unconfiguredMessage;
     return;
   }
 
   btn.disabled = true;
   copyBtn.disabled = true;
   bodyEl.className = "course-body muted";
-  bodyEl.textContent = "Generating hospital course summary with Gemini…";
+  bodyEl.textContent = opts.loadingMessage;
 
   try {
-    var context = buildClinicalContext(data);
+    var context = buildClinicalContext(opts.data);
     var response = await fetch(GEMINI_PROXY_URL.replace(/\/+$/, "") + "/v1beta/interactions", {
       method: "POST",
       headers: {
@@ -40,8 +68,8 @@ export async function generateHospitalCourse(data) {
         store: false,
         stream: true,
         generation_config: { thinking_level: "low" },
-        system_instruction: "You are an experienced Infectious Diseases physician writing a concise, clinically accurate hospital course summary in preparation for doing a consult. Synthesize the patient's presentation, key diagnostics (labs, microbiology, imaging), fever/vital trends, antimicrobial/medical therapy, and clinical trajectory. Use plain text to output 1-2 paragraphs in narrative form. Only state facts present in the provided FHIR data.",
-        input: "Write a coherent hospital course summary using all of the following FHIR data:\n\n" + context
+        system_instruction: opts.systemInstruction,
+        input: opts.inputPrefix + context
       })
     });
 
@@ -109,48 +137,138 @@ export async function generateHospitalCourse(data) {
   } catch (error) {
     copyBtn.disabled = true;
     bodyEl.className = "course-body error";
-    bodyEl.textContent = "Could not generate hospital course summary: " + (error.message || String(error));
+    bodyEl.textContent = opts.errorPrefix + (error.message || String(error));
   } finally {
     btn.disabled = false;
   }
 }
 
 export function buildClinicalContext(data) {
+  var safeData = data || {};
   var sections = [];
-  var p = data.patient || {};
-  sections.push("PATIENT: " + formatName(p) + ", " + formatSex(p.gender) + ", DOB " + (p.birthDate || "unknown") + " (age " + (computeAgeYears(p.birthDate) != null ? computeAgeYears(p.birthDate) : "unknown") + ")");
+  var p = safeData.patient || {};
+  var age = computeAgeYears(p.birthDate);
+  sections.push("PATIENT: " + formatName(p) + ", " + formatSex(p.gender) + ", DOB " + (p.birthDate || "unknown") + " (age " + (age != null ? age : "unknown") + ")");
 
-  sections.push("ALLERGIES:\n" + (data.allergies.length
-    ? data.allergies.map(function (a) { return "- " + (codeText(a.code) || "Unnamed") + (a.criticality ? " (" + a.criticality + ")" : ""); }).join("\n")
-    : "- None recorded"));
-
-  sections.push("PROBLEMS / CONDITIONS:\n" + (data.problems.length
-    ? data.problems.map(function (c) { return "- " + (codeText(c.code) || "Unnamed") + (c.clinicalStatus ? " [" + codeText(c.clinicalStatus) + "]" : ""); }).join("\n")
-    : "- None recorded"));
-
-  sections.push("MEDICATIONS:\n" + (data.medications.length
-    ? data.medications.map(function (m) {
-      var name = codeText(m.medicationCodeableConcept) || (m.medicationReference && m.medicationReference.display) || "Medication";
-      var dose = m.dosageInstruction && m.dosageInstruction[0] && m.dosageInstruction[0].text ? " — " + m.dosageInstruction[0].text : "";
-      return "- " + name + (m.status ? " (" + m.status + ")" : "") + dose;
+  var encounters = (safeData.encounters || []).slice().sort(function (a, b) {
+    return dateValue(a && a.period && a.period.start) - dateValue(b && b.period && b.period.start);
+  });
+  sections.push("ENCOUNTERS:\n" + (encounters.length
+    ? encounters.map(function (e) {
+      var start = e && e.period && e.period.start ? e.period.start : "unknown start";
+      var end = e && e.period && e.period.end ? e.period.end : "ongoing";
+      var encClass = e && e.class ? (e.class.display || e.class.code || "") : "";
+      var types = Array.isArray(e && e.type) ? e.type.map(codeText).filter(Boolean).join(", ") : "";
+      var reasons = Array.isArray(e && e.reasonCode) ? e.reasonCode.map(codeText).filter(Boolean).join(", ") : "";
+      var parts = ["[" + start + " to " + end + "]"];
+      if (encClass) parts.push(encClass);
+      if (types) parts.push(types);
+      if (e && e.status) parts.push("(" + e.status + ")");
+      if (reasons) parts.push("— Reason: " + reasons);
+      return "- " + parts.join(" ");
     }).join("\n")
     : "- None recorded"));
 
-  var sortedObs = (data.results || []).slice().sort(function (a, b) { return dateValue(obsTime(a)) - dateValue(obsTime(b)); });
+  var allergies = safeData.allergies || [];
+  sections.push("ALLERGIES:\n" + (allergies.length
+    ? allergies.map(function (a) {
+      var line = "- " + (codeText(a.code) || "Unnamed") + (a.criticality ? " (criticality: " + a.criticality + ")" : "");
+      var reactions = Array.isArray(a.reaction)
+        ? a.reaction.map(function (r) {
+          var manifestations = (r.manifestation || []).map(codeText).filter(Boolean).join(", ");
+          if (!manifestations) return "";
+          return manifestations + (r.severity ? " [" + r.severity + "]" : "");
+        }).filter(Boolean)
+        : [];
+      if (reactions.length) line += " — Reaction: " + reactions.join("; ");
+      return line;
+    }).join("\n")
+    : "- None recorded"));
+
+  var problems = safeData.problems || [];
+  sections.push("PROBLEMS / CONDITIONS:\n" + (problems.length
+    ? problems.map(function (c) {
+      var cats = Array.isArray(c.category) ? c.category.map(codeText).filter(Boolean).join(", ") : "";
+      var statusParts = [];
+      if (c.clinicalStatus) statusParts.push(codeText(c.clinicalStatus));
+      if (c.verificationStatus) statusParts.push(codeText(c.verificationStatus));
+      if (cats) statusParts.push(cats);
+      var dates = [];
+      if (c.onsetDateTime) dates.push("onset " + c.onsetDateTime);
+      if (c.abatementDateTime) dates.push("abated " + c.abatementDateTime);
+      return "- " + (codeText(c.code) || "Unnamed") +
+        (statusParts.length ? " [" + statusParts.join(", ") + "]" : "") +
+        (dates.length ? " (" + dates.join(", ") + ")" : "");
+    }).join("\n")
+    : "- None recorded"));
+
+  var immunizations = (safeData.immunizations || []).slice().sort(function (a, b) {
+    return dateValue(a && (a.occurrenceDateTime || a.occurrenceString)) - dateValue(b && (b.occurrenceDateTime || b.occurrenceString));
+  });
+  sections.push("IMMUNIZATIONS:\n" + (immunizations.length
+    ? immunizations.map(function (im) {
+      var when = im.occurrenceDateTime || im.occurrenceString || "unknown date";
+      var vaccine = codeText(im.vaccineCode) || "Unnamed vaccine";
+      return "- [" + when + "] " + vaccine + (im.status ? " (" + im.status + ")" : "");
+    }).join("\n")
+    : "- None recorded"));
+
+  var medications = safeData.medications || [];
+  sections.push("MEDICATIONS:\n" + (medications.length
+    ? medications.map(function (m) {
+      var name = codeText(m.medicationCodeableConcept) || (m.medicationReference && m.medicationReference.display) || "Medication";
+      var cats = Array.isArray(m.category) ? m.category.map(codeText).filter(Boolean).join(", ") : "";
+      var meta = [];
+      if (cats) meta.push(cats);
+      if (m.status) meta.push(m.status);
+      if (m.authoredOn) meta.push("ordered " + m.authoredOn);
+      var instructions = Array.isArray(m.dosageInstruction) ? m.dosageInstruction : [];
+      var periods = [];
+      instructions.forEach(function (di) {
+        if (!di) return;
+        var bp = (di.timing && di.timing.repeat && di.timing.repeat.boundsPeriod) ||
+          (di.timing && di.timing.boundsPeriod) ||
+          di.boundsPeriod;
+        if (bp && (bp.start || bp.end)) {
+          periods.push((bp.start || "?") + " to " + (bp.end || "ongoing"));
+        }
+      });
+      if (periods.length) meta.push("course " + periods.join("; "));
+      var dose = instructions[0] && instructions[0].text ? " — " + instructions[0].text : "";
+      return "- " + name + (meta.length ? " (" + meta.join(", ") + ")" : "") + dose;
+    }).join("\n")
+    : "- None recorded"));
+
+  var sortedObs = (safeData.results || []).slice().sort(function (a, b) { return dateValue(obsTime(a)) - dateValue(obsTime(b)); });
   sections.push("OBSERVATIONS (VITALS & LABS):\n" + (sortedObs.length
     ? sortedObs.map(function (o) { return "- [" + obsTime(o) + "] " + (codeText(o.code) || "Observation") + ": " + formatObsValue(o); }).join("\n")
     : "- None recorded"));
 
-  var sortedReports = (data.reports || []).slice().sort(function (a, b) {
+  var sortedReports = (safeData.reports || []).slice().sort(function (a, b) {
     return dateValue(a.effectiveDateTime || a.issued) - dateValue(b.effectiveDateTime || b.issued);
   });
-  sections.push("DIAGNOSTIC REPORTS (MICROBIOLOGY & IMAGING):\n" + (sortedReports.length
+  sections.push("DIAGNOSTIC REPORTS (MICROBIOLOGY, IMAGING & LABS):\n" + (sortedReports.length
     ? sortedReports.map(function (r) {
-      return "- [" + (r.effectiveDateTime || r.issued || "") + "] " + (codeText(r.code) || "Report") + ": " + (r.conclusion || r.status || "No conclusion");
+      var cats = Array.isArray(r.category) ? r.category.map(codeText).filter(Boolean).join(", ") : "";
+      var header = "- [" + (r.effectiveDateTime || r.issued || "") + "]" +
+        (cats ? " [" + cats + "]" : "") + " " +
+        (codeText(r.code) || "Report") + ": " +
+        (r.conclusion || r.status || "No conclusion");
+      var presented = Array.isArray(r.presentedForm)
+        ? r.presentedForm.map(function (pf) {
+          if (!pf || !pf.data) return "";
+          if (pf.contentType && pf.contentType.toLowerCase().indexOf("text/") !== 0) return "";
+          return decodeBase64Utf8(pf.data).trim();
+        }).filter(Boolean)
+        : [];
+      if (presented.length) {
+        header += "\n" + presented.join("\n");
+      }
+      return header;
     }).join("\n")
     : "- None recorded"));
 
-  var sortedDocs = (data.documents || []).slice().sort(function (a, b) { return dateValue(a.date) - dateValue(b.date); });
+  var sortedDocs = (safeData.documents || []).slice().sort(function (a, b) { return dateValue(a.date) - dateValue(b.date); });
   sections.push("CLINICAL NOTES:\n" + (sortedDocs.length
     ? sortedDocs.map(function (d) {
       var att = d.content && d.content[0] && d.content[0].attachment;
