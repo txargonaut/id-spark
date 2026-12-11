@@ -90,8 +90,7 @@ function loadSummary(client) {
     search(client, "Observation", id, 200),
     search(client, "DocumentReference", id, 50),
     search(client, "DiagnosticReport", id, 100),
-    search(client, "Encounter", id, 50),
-    search(client, "Immunization", id, 100)
+    search(client, "Encounter", id, 50)
   ]).then(function (rows) {
     summary = {
       patient: rows[0],
@@ -102,8 +101,7 @@ function loadSummary(client) {
       results: rows[5],
       documents: rows[6],
       reports: rows[7],
-      encounters: rows[8],
-      immunizations: rows[9]
+      encounters: rows[8]
     };
     return summary;
   });

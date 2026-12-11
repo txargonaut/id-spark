@@ -33,8 +33,8 @@ export async function generateIdProblemList(data) {
     unconfiguredMessage: "Set GEMINI_PROXY_URL in js/config.js to your deployed Cloud Run proxy URL to generate the ID problem list.",
     loadingMessage: "Generating ID problem list with Gemini…",
     errorPrefix: "Could not generate ID problem list: ",
-    systemInstruction: "You are an experienced Infectious Diseases physician constructing an infectious disease problem list from all provided FHIR data. Output plain text only (no Markdown bold or italics, no code fences, and no introductory or concluding commentary). Precede each infectious disease problem with '# ' (for example, '# Community-acquired pneumonia'). Directly beneath each problem, provide a concise hyphenated list ('- ...') of pertinent clinical details that would inform an infectious disease physician's clinical decision-making, such as presentation and onset, fever and vital trends, relevant lab results and trends, microbiology and susceptibility findings, imaging findings, current and prior antimicrobial therapy with dates and durations, relevant medication allergies, renal/hepatic function or comorbidities affecting therapy, relevant immunization history, and clinical trajectory. Separate distinct problems with a single blank line. Only state facts present in the provided FHIR data. If no infectious disease problems are evident, output '# No active infectious disease problems identified' followed by brief supporting clinical details.",
-    inputPrefix: "Construct an infectious disease problem list with pertinent clinical decision-making details using all of the following FHIR data:\n\n"
+    systemInstruction: "You are an experienced Infectious Diseases physician constructing an infectious disease problem list from all provided FHIR data. Output plain text only (no Markdown bold or italics, no code fences, and no introductory or concluding commentary). Precede each infectious disease problem with '# ' (for example, '# Community-acquired pneumonia'). Directly beneath each problem, provide a hyphenated list ('- ...') with NO MORE THAN 3 bullets per problem, including only the most critical points that would inform medical decision-making. Focus strictly on pertinent diagnostic test results and objective findings only (such as microbiology and susceptibility results, imaging findings, key laboratory results and trends, fever/vital sign trends, and objective clinical findings); omit subjective symptoms and narrative history. Separate distinct problems with a single blank line. Only state facts present in the provided FHIR data. If no infectious disease problems are evident, output '# No active infectious disease problems identified' followed by up to 3 brief objective supporting bullets.",
+    inputPrefix: "Construct an infectious disease problem list (no more than 3 objective bullets per problem) focusing on pertinent diagnostic test results and objective findings using all of the following FHIR data:\n\n"
   });
 }
 
@@ -199,17 +199,6 @@ export function buildClinicalContext(data) {
       return "- " + (codeText(c.code) || "Unnamed") +
         (statusParts.length ? " [" + statusParts.join(", ") + "]" : "") +
         (dates.length ? " (" + dates.join(", ") + ")" : "");
-    }).join("\n")
-    : "- None recorded"));
-
-  var immunizations = (safeData.immunizations || []).slice().sort(function (a, b) {
-    return dateValue(a && (a.occurrenceDateTime || a.occurrenceString)) - dateValue(b && (b.occurrenceDateTime || b.occurrenceString));
-  });
-  sections.push("IMMUNIZATIONS:\n" + (immunizations.length
-    ? immunizations.map(function (im) {
-      var when = im.occurrenceDateTime || im.occurrenceString || "unknown date";
-      var vaccine = codeText(im.vaccineCode) || "Unnamed vaccine";
-      return "- [" + when + "] " + vaccine + (im.status ? " (" + im.status + ")" : "");
     }).join("\n")
     : "- None recorded"));
 
