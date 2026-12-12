@@ -788,11 +788,22 @@ export function renderMicrobiology(reports, observations) {
   });
 }
 
+function renderDiagnosticCategory(containerId, reports, categories, emptyText) {
+  var container = document.getElementById(containerId);
+  var filtered = (reports || []).filter(function (r) {
+    return categories.some(function (cat) { return hasCategory(r, cat); });
+  }).sort(function (a, b) {
+    return dateValue(b.effectiveDateTime || b.issued) - dateValue(a.effectiveDateTime || a.issued);
+  });
+  renderReportList(container, filtered, emptyText);
+}
+
 export function renderImaging(reports) {
-  var container = document.getElementById("imaging");
-  var radReports = (reports || []).filter(function (r) { return hasCategory(r, "RAD"); })
-    .sort(function (a, b) { return dateValue(b.effectiveDateTime || b.issued) - dateValue(a.effectiveDateTime || a.issued); });
-  renderReportList(container, radReports, "No imaging results recorded.");
+  renderDiagnosticCategory("imaging", reports, ["RAD"], "No imaging results recorded.");
+}
+
+export function renderPathology(reports) {
+  renderDiagnosticCategory("pathology", reports, ["CP", "SP"], "No pathology results recorded.");
 }
 
 var ANTIBIOTIC_PATTERN = /\b(amoxicillin|ampicillin|augmentin|unasyn|piperacillin|tazobactam|zosyn|nafcillin|oxacillin|dicloxacillin|penicillin|ticarcillin|timentin|cefazolin|ancef|cephalexin|keflex|cefadroxil|cefuroxime|cefoxitin|cefotetan|cefaclor|cefpodoxime|cefdinir|cefixime|cefotaxime|ceftriaxone|rocephin|ceftazidime|cefepime|maxipime|ceftaroline|teflaro|cefiderocol|ceftolozane|zerbaxa|avycaz|meropenem|imipenem|cilastatin|ertapenem|invanz|doripenem|aztreonam|vancomycin|vancocin|daptomycin|cubicin|telavancin|dalbavancin|oritavancin|teicoplanin|ciprofloxacin|cipro|levofloxacin|levaquin|moxifloxacin|avelox|ofloxacin|delafloxacin|gemifloxacin|azithromycin|zithromax|clarithromycin|erythromycin|fidaxomicin|dificid|doxycycline|minocycline|tetracycline|tigecycline|eravacycline|omadacycline|gentamicin|tobramycin|amikacin|streptomycin|neomycin|plazomicin|sulfamethoxazole|trimethoprim|bactrim|septra|tmp-smx|co-trimoxazole|sulfadiazine|clindamycin|cleocin|linezolid|zyvox|tedizolid|metronidazole|flagyl|tinidazole|nitrofurantoin|macrobid|macrodantin|fosfomycin|monurol|colistin|polymyxin|rifampin|rifaximin|xifaxan|rifabutin|chloramphenicol|quinupristin|dalfopristin|isoniazid|ethambutol|pyrazinamide|ethionamide|bedaquiline)\b/i;

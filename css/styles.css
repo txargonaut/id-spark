@@ -547,7 +547,7 @@ button {
   white-space: nowrap;
 }
 
-/* Microbiology & Imaging reports */
+/* Imaging, Microbiology & Pathology reports */
 .report-list {
   display: flex;
   flex-direction: column;

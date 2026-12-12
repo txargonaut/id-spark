@@ -10,6 +10,7 @@ import {
   renderLatestLabs,
   renderMicrobiology,
   renderImaging,
+  renderPathology,
   renderMedications,
   renderAntibiotics
 } from "./render.js";
@@ -134,8 +135,9 @@ function showSummary(data) {
   renderFeverCurve(data.results);
   renderWbcCurve(data.results);
   renderLatestLabs(data.results);
-  renderMicrobiology(data.reports, data.results);
   renderImaging(data.reports);
+  renderMicrobiology(data.reports, data.results);
+  renderPathology(data.reports);
   renderMedications(data.medications);
   renderAntibiotics(data.medications, {
     encounters: data.encounters,
