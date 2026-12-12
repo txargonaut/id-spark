@@ -806,7 +806,6 @@ export function renderPathology(reports) {
   renderDiagnosticCategory("pathology", reports, ["CP", "SP"], "No pathology results recorded.");
 }
 
-var ANTIBIOTIC_PATTERN = /\b(amoxicillin|ampicillin|augmentin|unasyn|piperacillin|tazobactam|zosyn|nafcillin|oxacillin|dicloxacillin|penicillin|ticarcillin|timentin|cefazolin|ancef|cephalexin|keflex|cefadroxil|cefuroxime|cefoxitin|cefotetan|cefaclor|cefpodoxime|cefdinir|cefixime|cefotaxime|ceftriaxone|rocephin|ceftazidime|cefepime|maxipime|ceftaroline|teflaro|cefiderocol|ceftolozane|zerbaxa|avycaz|meropenem|imipenem|cilastatin|ertapenem|invanz|doripenem|aztreonam|vancomycin|vancocin|daptomycin|cubicin|telavancin|dalbavancin|oritavancin|teicoplanin|ciprofloxacin|cipro|levofloxacin|levaquin|moxifloxacin|avelox|ofloxacin|delafloxacin|gemifloxacin|azithromycin|zithromax|clarithromycin|erythromycin|fidaxomicin|dificid|doxycycline|minocycline|tetracycline|tigecycline|eravacycline|omadacycline|gentamicin|tobramycin|amikacin|streptomycin|neomycin|plazomicin|sulfamethoxazole|trimethoprim|bactrim|septra|tmp-smx|co-trimoxazole|sulfadiazine|clindamycin|cleocin|linezolid|zyvox|tedizolid|metronidazole|flagyl|tinidazole|nitrofurantoin|macrobid|macrodantin|fosfomycin|monurol|colistin|polymyxin|rifampin|rifaximin|xifaxan|rifabutin|chloramphenicol|quinupristin|dalfopristin|isoniazid|ethambutol|pyrazinamide|ethionamide|bedaquiline)\b/i;
 var ANTIBIOTIC_ATC_PATTERN = /^(J01|J02|J04|J05|A07AA|D01BA|P0[123])/i;
 var rxclassAtcCache = {};
 
@@ -819,20 +818,6 @@ function extractRxNormCode(med) {
     }
   }
   return "";
-}
-
-function isAntibioticByName(med) {
-  var parts = [];
-  if (med.medicationCodeableConcept) {
-    if (med.medicationCodeableConcept.text) parts.push(med.medicationCodeableConcept.text);
-    (med.medicationCodeableConcept.coding || []).forEach(function (c) {
-      if (c && c.display) parts.push(c.display);
-    });
-  }
-  if (med.medicationReference && med.medicationReference.display) {
-    parts.push(med.medicationReference.display);
-  }
-  return ANTIBIOTIC_PATTERN.test(parts.join(" "));
 }
 
 function checkRxClassAntibiotic(rxcui) {
@@ -866,11 +851,8 @@ async function isAntibiotic(med) {
   if (status === "cancelled" || status === "entered-in-error") return false;
 
   var rxcui = extractRxNormCode(med);
-  if (rxcui) {
-    var atcMatch = await checkRxClassAntibiotic(rxcui);
-    if (atcMatch !== null) return atcMatch;
-  }
-  return isAntibioticByName(med);
+  if (!rxcui) return false;
+  return (await checkRxClassAntibiotic(rxcui)) === true;
 }
 
 function sortMedications(list) {
