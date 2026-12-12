@@ -123,7 +123,7 @@ function showSummary(data) {
 
   if (data.provider) {
     var providerNode = document.getElementById("provider");
-    providerNode.textContent = "Signed in as " + formatName(data.provider);
+    providerNode.textContent = "Signed in as " + formatName(data.provider) + ", MD";
     providerNode.hidden = false;
   }
 
