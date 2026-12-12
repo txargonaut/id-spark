@@ -120,6 +120,35 @@
       }
     },
     {
+      "fullUrl": "urn:uuid:3549649e-eee5-4fda-a243-a74fb87255fe",
+      "resource": {
+        "resourceType": "Practitioner",
+        "identifier": [
+          {
+            "system": "http://hl7.org/fhir/sid/us-npi",
+            "value": "1555666777"
+          }
+        ],
+        "active": true,
+        "name": [
+          {
+            "use": "official",
+            "family": "Nicolas",
+            "given": [
+              "Barry"
+            ],
+            "prefix": [
+              "Dr."
+            ]
+          }
+        ]
+      },
+      "request": {
+        "method": "POST",
+        "url": "Practitioner"
+      }
+    },
+    {
       "fullUrl": "urn:uuid:fcc6ac2d-26e5-5b33-808b-c4896feb7116",
       "resource": {
         "resourceType": "Encounter",
@@ -8115,7 +8144,7 @@
         "date": "2026-12-01T12:00:00-08:00",
         "author": [
           {
-            "reference": "urn:uuid:83588365-6ea4-5f41-9ccf-23b43cd048a1"
+            "reference": "urn:uuid:3549649e-eee5-4fda-a243-a74fb87255fe"
           }
         ],
         "description": "Pulmonary Medicine Consultation Note",

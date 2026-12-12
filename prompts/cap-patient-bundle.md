@@ -13,7 +13,8 @@ Generate a valid **FHIR R4 `Bundle`** JSON document (`"type": "transaction"`) re
 - **Patient**: 68-year-old male (Robert James Miller) from Boston, MA, with an active MRN.
 - **Care Team**:
   - Attending Physician: Dr. Elena Rostova
-  - Pulmonary Medicine Consultant: Dr. Marcus Vance
+  - Infectious Disease Consultant: `logged in user`
+  - Pulmonologist: Dr. Barry Nicolas
 
 ### Medical History, Allergies & Medications
 - **Chronic Conditions**: Type 2 diabetes mellitus, essential hypertension, and hypothyroidism (all long-standing, active).
@@ -39,7 +40,7 @@ Generate a valid **FHIR R4 `Bundle`** JSON document (`"type": "transaction"`) re
   - WBC and renal function normalized; blood cultures finalized as no growth at 72 hours. Preparing for discharge home on oral therapy.
 
 ## Resources to Include
-1. **Patient** and **Practitioners** (attending + pulmonologist).
+1. **Patient** and **Practitioners** (attending + pulmonologists).
 2. **Encounter** (inpatient admission, `in-progress`).
 3. **Conditions** (encounter diagnosis of CAP + 3 chronic problem-list items).
 4. **AllergyIntolerance** (sulfa allergy).
@@ -49,4 +50,4 @@ Generate a valid **FHIR R4 `Bundle`** JSON document (`"type": "transaction"`) re
 8. **Laboratory Observations & DiagnosticReports**: Daily CBC and Comprehensive Metabolic Panels across all 4 hospital days showing normalizing WBC, glucose, and renal function, plus admission inflammatory markers (ESR, CRP, procalcitonin).
 9. **Microbiology**: Observations and DiagnosticReports for Blood Culture (no growth at 72 hours) and Sputum Culture (*Haemophilus influenzae*).
 10. **Radiology**: DiagnosticReports with narrative findings/impressions (base64-encoded `presentedForm` + `conclusion`) for the Day 1 Chest X-ray and Day 2 CT Chest.
-11. **Clinical Notes (`DocumentReference`)**: Base64-encoded plain-text notes for the Admission H&P, Hospital Day 1–4 Progress Notes (by the attending), and the Day 2 Pulmonary Medicine Consultation Note.
+11. **Clinical Notes (`DocumentReference`)**: Base64-encoded plain-text notes for the Admission H&P, Hospital Day 1–4 Progress Notes (by the attending), and the Day 2 Pulmonary Medicine Consultation Note (by Dr. Barry Nicolas).
