@@ -19,6 +19,13 @@ import { generateHospitalCourse, generateIdProblemList } from "./gemini.js";
 var params = new URLSearchParams(location.search);
 var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
 var summary = null;
+var fhirClient = null;
+var CONSULT_STORAGE_KEY = "ID_SPARK_DRAFT_CONSULT";
+
+window.__idSpark = {
+  getClient: function () { return fhirClient; },
+  getConsultPayload: function () { return summary ? buildConsultSnapshot() : null; }
+};
 
 FHIR.oauth2.ready()
   .then(loadSummary)
@@ -70,8 +77,46 @@ document.getElementById("id-problems-refresh").addEventListener("click", functio
 wireCopyButton("course-copy", "course-body");
 wireCopyButton("id-problems-copy", "id-problems-body");
 
+function getGeneratedText(bodyId) {
+  var el = document.getElementById(bodyId);
+  if (!el || el.classList.contains("muted") || el.classList.contains("error")) return "";
+  return (el.textContent || "").trim();
+}
+
+function buildConsultSnapshot() {
+  return {
+    patient: summary.patient,
+    provider: summary.provider,
+    problems: summary.problems,
+    allergies: summary.allergies,
+    medications: summary.medications,
+    results: summary.results,
+    documents: summary.documents,
+    reports: summary.reports,
+    encounters: summary.encounters,
+    antibiotics: Array.isArray(summary.antibiotics) ? summary.antibiotics : null,
+    hospitalCourse: getGeneratedText("course-body"),
+    idProblemList: getGeneratedText("id-problems-body")
+  };
+}
+
+document.getElementById("generate-consult").addEventListener("click", function () {
+  if (!summary) return;
+  try {
+    sessionStorage.setItem(CONSULT_STORAGE_KEY, JSON.stringify(buildConsultSnapshot()));
+  } catch (e) { }
+
+  var popup = window.open("./consult.html", "id-spark-draft-consult", "width=980,height=900,scrollbars=yes,resizable=yes");
+  if (!popup) {
+    showError("Popup blocked by the browser. Please allow pop-ups for this site and try again.");
+    return;
+  }
+  popup.focus();
+});
+
 // Load patient, provider, clinical observations, reports, notes, and conditions.
 function loadSummary(client) {
+  fhirClient = client;
   if (GEMINI_PROXY_URL && GEMINI_PROXY_URL !== "YOUR_CLOUD_RUN_URL") {
     fetch(GEMINI_PROXY_URL.replace(/\/+$/, "") + "/health").catch(function () { });
   }
@@ -144,6 +189,10 @@ function showSummary(data) {
     observations: data.results,
     documents: data.documents,
     reports: data.reports
+  }).then(function (abx) {
+    if (summary === data) {
+      summary.antibiotics = abx;
+    }
   });
   generateHospitalCourse(data);
   generateIdProblemList(data);

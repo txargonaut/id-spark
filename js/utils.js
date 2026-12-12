@@ -111,11 +111,28 @@ export function formatSex(gender) {
 }
 
 export function formatObsValue(obs) {
+  if (!obs) return "—";
   if (obs.valueQuantity && obs.valueQuantity.value != null) {
     return obs.valueQuantity.value + (obs.valueQuantity.unit ? " " + obs.valueQuantity.unit : "");
   }
   if (obs.valueString) return obs.valueString;
   if (obs.valueCodeableConcept) return codeText(obs.valueCodeableConcept) || "Recorded";
+  if (Array.isArray(obs.component) && obs.component.length) {
+    var sysComp = obs.component.filter(function (c) { return hasLoinc(c, "8480-6"); })[0];
+    var diaComp = obs.component.filter(function (c) { return hasLoinc(c, "8462-4"); })[0];
+    if (sysComp && diaComp &&
+        sysComp.valueQuantity && sysComp.valueQuantity.value != null &&
+        diaComp.valueQuantity && diaComp.valueQuantity.value != null) {
+      var bpUnit = sysComp.valueQuantity.unit || diaComp.valueQuantity.unit || "mmHg";
+      return sysComp.valueQuantity.value + "/" + diaComp.valueQuantity.value + (bpUnit ? " " + bpUnit : "");
+    }
+    var parts = obs.component.map(function (c) {
+      var label = codeText(c.code);
+      var val = formatObsValue(c);
+      return label ? (label + ": " + val) : val;
+    }).filter(Boolean);
+    if (parts.length) return parts.join(", ");
+  }
   return "—";
 }
 
@@ -147,6 +164,16 @@ export function formatAxisDate(val) {
   var d = val instanceof Date ? val : new Date(val);
   if (isNaN(d.getTime())) return "";
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+export function encodeBase64Utf8(str) {
+  var bytes = new TextEncoder().encode(String(str || ""));
+  var bin = "";
+  var chunkSize = 0x8000;
+  for (var i = 0; i < bytes.length; i += chunkSize) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(bin);
 }
 
 export function decodeBase64Utf8(b64) {

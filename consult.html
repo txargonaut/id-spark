@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Draft Consult Note — ID Spark</title>
+  <link rel="icon" href="images/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="images/favicon.png">
+  <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+  <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body class="consult-body">
+  <main>
+    <header class="consult-header">
+      <div class="consult-header-left">
+        <img src="images/logo.png" alt="ID Spark — A SMART on FHIR App" class="consult-logo">
+        <div>
+          <h1>Draft Infectious Disease Consult Note</h1>
+          <p id="consult-author" class="muted consult-author" hidden></p>
+        </div>
+      </div>
+    </header>
+
+    <div id="consult-status" class="consult-status" role="status" aria-live="polite" hidden></div>
+
+    <section id="consult-empty" class="card" hidden>
+      <h2>No Consult Data Found</h2>
+      <p class="muted">Please launch the draft consult from an open patient record on the ID Spark dashboard.</p>
+      <div class="auth-actions">
+        <a href="./" class="btn btn-primary">Return to Dashboard</a>
+      </div>
+    </section>
+
+    <div id="consult-editor" class="consult-editor" hidden>
+      <div id="consult-sections" class="consult-sections"></div>
+    </div>
+
+    <div id="consult-actions" class="consult-actions" hidden>
+      <button id="consult-copy" class="btn btn-secondary" type="button">Copy Final Output</button>
+      <button id="consult-cancel" class="btn btn-secondary" type="button">Cancel</button>
+      <button id="consult-save" class="btn btn-primary" type="button">Save Draft Note to EHR</button>
+    </div>
+  </main>
+  <script type="module" src="js/consult.js"></script>
+</body>
+
+</html>

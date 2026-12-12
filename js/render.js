@@ -85,7 +85,7 @@ export function renderAllergies(allergies) {
   });
 }
 
-function isConditionActive(condition) {
+export function isConditionActive(condition) {
   if (!condition) return false;
   var ver = condition.verificationStatus;
   if (ver) {
@@ -331,7 +331,7 @@ function renderDayNotes(panelEl, day) {
   });
 }
 
-function findMostRecentInpatientEncounter(encounters) {
+export function findMostRecentInpatientEncounter(encounters) {
   var inpatient = (encounters || []).filter(function (e) {
     return e && e.class && e.class.code === "IMP";
   });
@@ -845,7 +845,7 @@ function checkRxClassAntibiotic(rxcui) {
   return rxclassAtcCache[rxcui];
 }
 
-async function isAntibiotic(med) {
+export async function isAntibiotic(med) {
   if (!med) return false;
   var status = (med.status || "").toLowerCase();
   if (status === "cancelled" || status === "entered-in-error") return false;
@@ -855,7 +855,7 @@ async function isAntibiotic(med) {
   return (await checkRxClassAntibiotic(rxcui)) === true;
 }
 
-function sortMedications(list) {
+export function sortMedications(list) {
   return list.slice().sort(function (a, b) {
     var aActive = (a.status || "").toLowerCase() === "active" ? 0 : 1;
     var bActive = (b.status || "").toLowerCase() === "active" ? 0 : 1;
@@ -894,7 +894,7 @@ export async function renderAntibiotics(medications, context) {
   var list = medications || [];
   if (!list.length) {
     renderAntibioticTimeline(container, [], context || {});
-    return;
+    return [];
   }
 
   var loading = document.createElement("p");
@@ -905,9 +905,10 @@ export async function renderAntibiotics(medications, context) {
   var flags = await Promise.all(list.map(isAntibiotic));
   var abx = list.filter(function (_, idx) { return flags[idx]; });
   renderAntibioticTimeline(container, abx, context || {});
+  return abx;
 }
 
-function extractBoundsPeriods(med) {
+export function extractBoundsPeriods(med) {
   var instructions = Array.isArray(med && med.dosageInstruction) ? med.dosageInstruction : [];
   var periods = [];
   instructions.forEach(function (di) {
