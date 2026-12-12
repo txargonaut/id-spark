@@ -4323,7 +4323,7 @@
         },
         "effectiveDateTime": "2026-12-01T06:00:00-08:00",
         "valueQuantity": {
-          "value": 14.5,
+          "value": 12.6,
           "unit": "10*3/uL",
           "system": "http://unitsofmeasure.org",
           "code": "10*3/uL"
@@ -4562,7 +4562,7 @@
         },
         "effectiveDateTime": "2026-12-02T06:00:00-08:00",
         "valueQuantity": {
-          "value": 11.8,
+          "value": 10.4,
           "unit": "10*3/uL",
           "system": "http://unitsofmeasure.org",
           "code": "10*3/uL"

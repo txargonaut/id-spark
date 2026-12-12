@@ -3,6 +3,7 @@ import { formatName, fallbackCopyText } from "./utils.js";
 import {
   renderDemographics,
   renderAllergies,
+  renderProblemList,
   renderClinicalNotes,
   renderFeverCurve,
   renderWbcCurve,
@@ -128,6 +129,7 @@ function showSummary(data) {
 
   renderDemographics(data.patient, data.results);
   renderAllergies(data.allergies);
+  renderProblemList(data.problems);
   renderClinicalNotes(data.documents, data.encounters);
   renderFeverCurve(data.results);
   renderWbcCurve(data.results);

@@ -84,7 +84,7 @@
         </section>
       </div>
 
-      <!-- Hospital course summary (AI-generated) & Inpatient Medications -->
+      <!-- Row 1: Hospital course summary (AI-generated) & Problem List -->
       <div class="row-course">
         <section class="card" aria-label="Hospital course summary">
           <div class="course-head">
@@ -113,25 +113,32 @@
           <div id="course-body" class="course-body muted">Preparing hospital course summary…</div>
         </section>
 
+        <section class="card" aria-label="Problem list">
+          <h2>Problem List</h2>
+          <div id="problem-list" class="report-list meds-scroll"></div>
+        </section>
+      </div>
+
+      <!-- Row 2: Clinical notes by hospitalization day & Inpatient Medications -->
+      <div class="row-course">
+        <section class="card" aria-label="Clinical notes">
+          <div class="course-head">
+            <div class="course-title-wrap">
+              <h2>Clinical Notes</h2>
+              <span id="notes-encounter-note" class="course-ai-note" hidden></span>
+            </div>
+          </div>
+          <div id="notes-tabs" class="notes-tabs" role="tablist" aria-label="Hospitalization days" hidden></div>
+          <div id="notes-panel" class="notes-panel" role="tabpanel">
+            <p class="muted">No clinical notes recorded.</p>
+          </div>
+        </section>
+
         <section class="card" aria-label="Inpatient medications">
           <h2>Inpatient Medications</h2>
           <div id="medications" class="report-list meds-scroll"></div>
         </section>
       </div>
-
-      <!-- Row 2: Clinical notes by hospitalization day -->
-      <section class="card" aria-label="Clinical notes">
-        <div class="course-head">
-          <div class="course-title-wrap">
-            <h2>Clinical Notes</h2>
-            <span id="notes-encounter-note" class="course-ai-note" hidden></span>
-          </div>
-        </div>
-        <div id="notes-tabs" class="notes-tabs" role="tablist" aria-label="Hospitalization days" hidden></div>
-        <div id="notes-panel" class="notes-panel" role="tabpanel">
-          <p class="muted">No clinical notes recorded.</p>
-        </div>
-      </section>
 
       <!-- Row 3: Fever curve & WBC count (left) | Most recent labs (right) -->
       <div class="row-two-col">

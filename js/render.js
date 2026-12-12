@@ -85,6 +85,79 @@ export function renderAllergies(allergies) {
   });
 }
 
+function isConditionActive(condition) {
+  if (!condition) return false;
+  var ver = condition.verificationStatus;
+  if (ver) {
+    var verCodings = Array.isArray(ver.coding) ? ver.coding : [];
+    if (verCodings.some(function (cd) { return (cd.code || "").toLowerCase() === "entered-in-error"; })) {
+      return false;
+    }
+  }
+  var cs = condition.clinicalStatus;
+  if (!cs) return false;
+  var codings = Array.isArray(cs.coding) ? cs.coding : [];
+  if (codings.some(function (cd) { return (cd.code || "").toLowerCase() === "active"; })) {
+    return true;
+  }
+  return codeText(cs).toLowerCase() === "active";
+}
+
+function formatConditionDate(str) {
+  if (!str) return "";
+  var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(str).trim());
+  if (match) {
+    var local = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    if (!isNaN(local.getTime())) {
+      return local.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+    }
+  }
+  return formatDateTime(str);
+}
+
+export function renderProblemList(problems) {
+  var container = document.getElementById("problem-list");
+  if (!container) return;
+  container.textContent = "";
+
+  var active = (problems || []).filter(isConditionActive).sort(function (a, b) {
+    return dateValue(b.onsetDateTime || b.recordedDate) - dateValue(a.onsetDateTime || a.recordedDate);
+  });
+
+  if (!active.length) {
+    var empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "No active conditions recorded.";
+    container.appendChild(empty);
+    return;
+  }
+
+  active.forEach(function (c) {
+    var name = codeText(c.code) || "Unnamed condition";
+    var cats = Array.isArray(c.category) ? c.category.map(codeText).filter(Boolean).join(", ") : "";
+    var onset = formatConditionDate(c.onsetDateTime || c.recordedDate);
+    var detail = [cats, onset ? "Onset: " + onset : ""].filter(Boolean).join(" · ") || "Active";
+
+    var item = document.createElement("div");
+    item.className = "report-item";
+
+    var head = document.createElement("div");
+    head.className = "report-head";
+    var nameEl = document.createElement("span");
+    nameEl.className = "report-name";
+    nameEl.textContent = name;
+    head.appendChild(nameEl);
+
+    var body = document.createElement("p");
+    body.className = "report-conclusion";
+    body.textContent = detail;
+
+    item.appendChild(head);
+    item.appendChild(body);
+    container.appendChild(item);
+  });
+}
+
 export function renderClinicalNotes(documents, encounters) {
   var tabsEl = document.getElementById("notes-tabs");
   var panelEl = document.getElementById("notes-panel");
