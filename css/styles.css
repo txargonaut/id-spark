@@ -484,21 +484,32 @@ button {
 }
 
 /* Labs table */
-.labs-card {
+.labs-card,
+.meds-card {
   display: flex;
   flex-direction: column;
 }
 
-.labs-scroll-wrap {
+.labs-scroll-wrap,
+.meds-scroll-wrap {
   position: relative;
   flex: 1 1 0;
   min-height: 18rem;
 }
 
-.labs-scroll {
+.meds-scroll-wrap {
+  min-height: 20rem;
+}
+
+.labs-scroll,
+.meds-scroll-fill {
   position: absolute;
   inset: 0;
   overflow-y: auto;
+}
+
+.meds-scroll-fill {
+  padding-right: 0.25rem;
 }
 
 .labs-table {
@@ -656,14 +667,20 @@ button {
     grid-column: auto;
   }
 
-  .labs-scroll-wrap {
+  .labs-scroll-wrap,
+  .meds-scroll-wrap {
     position: static;
     flex: none;
     min-height: 0;
   }
 
-  .labs-scroll {
+  .labs-scroll,
+  .meds-scroll-fill {
     position: static;
     max-height: 18rem;
+  }
+
+  .meds-scroll-fill {
+    max-height: 20rem;
   }
 }
