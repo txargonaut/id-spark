@@ -963,6 +963,18 @@ button {
   overflow: hidden;
 }
 
+.consult-richtext {
+  white-space: pre-wrap;
+  overflow: visible;
+  resize: none;
+}
+
+.consult-richtext:empty::before {
+  content: attr(data-placeholder);
+  color: var(--muted);
+  pointer-events: none;
+}
+
 .consult-input:focus,
 .consult-textarea:focus {
   outline: none;

@@ -192,7 +192,7 @@ export function renderClinicalNotes(documents, encounters) {
     }
   }
   var notes = (inpatientEncounter ? (documents || []).filter(function (note) {
-    return noteBelongsToEncounter(note, inpatientEncounter);
+    return note && (note.docStatus || "").toLowerCase() === "final" && noteBelongsToEncounter(note, inpatientEncounter);
   }) : []).slice().sort(function (a, b) {
     return dateValue(a.date) - dateValue(b.date);
   });

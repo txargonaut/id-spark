@@ -4,6 +4,7 @@ import {
   buildConsultSections,
   formatAntibioticsSection,
   serializeConsultNote,
+  serializeConsultNoteHtml,
   buildDocumentReference
 } from "./consult-builder.js";
 
@@ -30,6 +31,32 @@ function loadConsultPayload() {
 function autoResizeTextarea(ta) {
   ta.style.height = "auto";
   ta.style.height = Math.max(76, ta.scrollHeight + 2) + "px";
+}
+
+function renderIdProblemListEditor(el, text) {
+  var value = String(text || "");
+  el.textContent = "";
+  if (!value) return;
+
+  var frag = document.createDocumentFragment();
+  var lines = value.split(/\r?\n/);
+  for (var i = 0; i < lines.length; i++) {
+    if (i > 0) frag.appendChild(document.createTextNode("\n"));
+    if (/^\s*#\s/.test(lines[i])) {
+      var strong = document.createElement("strong");
+      strong.textContent = lines[i];
+      frag.appendChild(strong);
+    } else {
+      frag.appendChild(document.createTextNode(lines[i]));
+    }
+  }
+  el.appendChild(frag);
+}
+
+function extractRichEditorText(el) {
+  return String(el.innerText != null ? el.innerText : el.textContent || "")
+    .replace(/\r\n/g, "\n")
+    .replace(/\n$/, "");
 }
 
 function showStatus(message, kind) {
@@ -128,6 +155,7 @@ function renderConsultSections(container, sections, onEdited) {
       var cols = Array.isArray(sec.columns) && sec.columns.length === 3
         ? sec.columns
         : ["Test", "Result", "Collected"];
+      record.columns = cols;
       var thead = document.createElement("thead");
       var headRow = document.createElement("tr");
       cols.forEach(function (colLabel) {
@@ -181,6 +209,27 @@ function renderConsultSections(container, sections, onEdited) {
       tableWrap.appendChild(table);
       card.appendChild(tableWrap);
       record.rowInputs = rowInputs;
+    } else if (sec.id === "id-problem-list") {
+      var richEl = document.createElement("div");
+      richEl.className = "consult-textarea consult-richtext";
+      richEl.contentEditable = "true";
+      richEl.setAttribute("role", "textbox");
+      richEl.setAttribute("aria-multiline", "true");
+      richEl.setAttribute("aria-label", sec.title);
+      if (sec.placeholder) richEl.setAttribute("data-placeholder", sec.placeholder);
+      renderIdProblemListEditor(richEl, sec.text || "");
+      richEl.addEventListener("input", function () {
+        record.userEdited = true;
+        if (!extractRichEditorText(richEl)) {
+          richEl.textContent = "";
+        }
+        onEdited();
+      });
+      richEl.addEventListener("blur", function () {
+        renderIdProblemListEditor(richEl, extractRichEditorText(richEl));
+      });
+      card.appendChild(richEl);
+      record.richEditor = richEl;
     } else {
       var ta = document.createElement("textarea");
       ta.className = "consult-textarea";
@@ -231,6 +280,7 @@ function collectCurrentSections(sectionRecords) {
         id: rec.id,
         kind: rec.kind,
         title: rec.title,
+        columns: rec.columns,
         rows: rec.rowInputs.map(function (ri) {
           return {
             test: ri.testInput.value,
@@ -238,6 +288,14 @@ function collectCurrentSections(sectionRecords) {
             collected: ri.colInput.value
           };
         })
+      };
+    }
+    if (rec.richEditor) {
+      return {
+        id: rec.id,
+        kind: rec.kind,
+        title: rec.title,
+        text: extractRichEditorText(rec.richEditor)
       };
     }
     return {
@@ -368,7 +426,9 @@ function collectCurrentSections(sectionRecords) {
   }
 
   copyBtn.addEventListener("click", function () {
-    var text = serializeConsultNote(collectCurrentSections(sectionRecords));
+    var sections = collectCurrentSections(sectionRecords);
+    var text = serializeConsultNote(sections);
+    var html = serializeConsultNoteHtml(sections);
 
     function markCopied() {
       copyBtn.textContent = "Copied!";
@@ -378,13 +438,28 @@ function collectCurrentSections(sectionRecords) {
       }, 1500);
     }
 
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(markCopied).catch(function () {
+    function copyPlainFallback() {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(markCopied).catch(function () {
+          fallbackCopyText(text, markCopied);
+        });
+      } else {
         fallbackCopyText(text, markCopied);
-      });
-    } else {
-      fallbackCopyText(text, markCopied);
+      }
     }
+
+    if (navigator.clipboard && typeof navigator.clipboard.write === "function" && typeof ClipboardItem !== "undefined") {
+      try {
+        var item = new ClipboardItem({
+          "text/html": new Blob([html], { type: "text/html" }),
+          "text/plain": new Blob([text], { type: "text/plain" })
+        });
+        navigator.clipboard.write([item]).then(markCopied).catch(copyPlainFallback);
+        return;
+      } catch (e) { }
+    }
+
+    copyPlainFallback();
   });
 
   cancelBtn.addEventListener("click", function () {

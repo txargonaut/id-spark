@@ -472,6 +472,124 @@ export function buildConsultSections(payload) {
   return sections;
 }
 
+function padRight(str, width) {
+  return str.length >= width ? str : str + " ".repeat(width - str.length);
+}
+
+function formatPlainTextTable(columns, rows) {
+  var headers = Array.isArray(columns) && columns.length === 3
+    ? columns.map(function (c) { return String(c || "").trim(); })
+    : ["Test", "Result", "Collected"];
+
+  var cleanRows = (Array.isArray(rows) ? rows : []).map(function (r) {
+    return [
+      String((r && r.test) || "").trim(),
+      String((r && r.result) || "").trim(),
+      String((r && r.collected) || "").trim()
+    ];
+  }).filter(function (cells) {
+    return cells[0] || cells[1];
+  });
+
+  if (!cleanRows.length) return "";
+
+  var widths = headers.map(function (h, idx) {
+    return cleanRows.reduce(function (max, cells) {
+      return Math.max(max, cells[idx].length);
+    }, h.length);
+  });
+
+  function formatRow(cells) {
+    return [
+      padRight(cells[0], widths[0]),
+      padRight(cells[1], widths[1]),
+      cells[2]
+    ].join("  ").replace(/\s+$/, "");
+  }
+
+  var separator = widths.map(function (w) { return "-".repeat(w); }).join("  ");
+  return [formatRow(headers), separator].concat(cleanRows.map(formatRow)).join("\n");
+}
+
+function escapeHtml(str) {
+  return String(str == null ? "" : str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function formatHtmlTable(columns, rows) {
+  var headers = Array.isArray(columns) && columns.length === 3
+    ? columns.map(function (c) { return String(c || "").trim(); })
+    : ["Test", "Result", "Collected"];
+
+  var cleanRows = (Array.isArray(rows) ? rows : []).map(function (r) {
+    return [
+      String((r && r.test) || "").trim(),
+      String((r && r.result) || "").trim(),
+      String((r && r.collected) || "").trim()
+    ];
+  }).filter(function (cells) {
+    return cells[0] || cells[1];
+  });
+
+  if (!cleanRows.length) return "";
+
+  var thStyle = "border: 1px solid #cbd5e1; padding: 4px 8px; text-align: left; background-color: #f8fafc;";
+  var tdStyle = "border: 1px solid #cbd5e1; padding: 4px 8px; text-align: left;";
+
+  var headHtml = "<thead><tr>" + headers.map(function (h) {
+    return "<th style=\"" + thStyle + "\">" + escapeHtml(h) + "</th>";
+  }).join("") + "</tr></thead>";
+
+  var bodyHtml = "<tbody>" + cleanRows.map(function (cells) {
+    return "<tr>" + cells.map(function (cell) {
+      return "<td style=\"" + tdStyle + "\">" + escapeHtml(cell) + "</td>";
+    }).join("") + "</tr>";
+  }).join("") + "</tbody>";
+
+  return "<table style=\"border-collapse: collapse; width: 100%;\">" + headHtml + bodyHtml + "</table>";
+}
+
+/**
+ * Serialize editable consult sections into rich HTML for clipboard pasting.
+ */
+export function serializeConsultNoteHtml(sections) {
+  var htmlSections = (sections || []).map(function (sec) {
+    var title = (sec && sec.title ? String(sec.title).trim() : "") || "Section";
+    var heading = "<h3>" + escapeHtml(title) + "</h3>";
+
+    if (sec && sec.kind === "consult-request") {
+      return heading +
+        "<p><strong>Requesting Physician:</strong> " + escapeHtml(String(sec.requestingPhysician || "").trim()) +
+        "<br><strong>Reason for Consult:</strong> " + escapeHtml(String(sec.reasonForConsult || "").trim()) + "</p>";
+    }
+
+    if (sec && sec.kind === "table") {
+      var tableHtml = formatHtmlTable(sec.columns, sec.rows);
+      return tableHtml ? heading + tableHtml : heading;
+    }
+
+    var body = sec && sec.text != null ? String(sec.text).trim() : "";
+    if (!body) return heading;
+
+    var isIdProblemList = sec && sec.id === "id-problem-list";
+    var htmlBody = body.split(/\r?\n/).map(function (line) {
+      var escaped = escapeHtml(line);
+      if (isIdProblemList && /^\s*#\s/.test(line)) {
+        return "<strong>" + escaped + "</strong>";
+      }
+      return escaped;
+    }).join("<br>");
+
+    return heading + "<p>" + htmlBody + "</p>";
+  });
+
+  return "<div>" + htmlSections.join("") + "</div>";
+}
+
 /**
  * Serialize editable consult sections into final plain-text output.
  */
@@ -486,15 +604,8 @@ export function serializeConsultNote(sections) {
       ].join("\n");
     }
     if (sec && sec.kind === "table") {
-      var rows = Array.isArray(sec.rows) ? sec.rows : [];
-      var lines = rows.map(function (r) {
-        var test = String((r && r.test) || "").trim();
-        var result = String((r && r.result) || "").trim();
-        var collected = String((r && r.collected) || "").trim();
-        if (!test && !result) return "";
-        return "- " + test + ": " + result + (collected ? " (" + collected + ")" : "");
-      }).filter(Boolean);
-      return title + "\n" + lines.join("\n");
+      var tableText = formatPlainTextTable(sec.columns, sec.rows);
+      return tableText ? title + "\n" + tableText : title;
     }
     var body = sec && sec.text != null ? String(sec.text).trim() : "";
     return title + "\n" + body;
