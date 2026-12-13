@@ -54,38 +54,29 @@ function renderConsultSections(container, sections, onEdited) {
     var card = document.createElement("section");
     card.className = "card consult-section";
 
+    var headingEl = document.createElement("h2");
+    headingEl.className = "consult-readonly-heading";
+    headingEl.textContent = sec.title;
+    card.appendChild(headingEl);
+
     var record = {
       id: sec.id,
       kind: sec.kind,
+      title: sec.title,
       userEdited: false
     };
 
     if (sec.kind === "readonly") {
-      var roHeading = document.createElement("h2");
-      roHeading.className = "consult-readonly-heading";
-      roHeading.textContent = sec.title;
-      card.appendChild(roHeading);
-
       var roBody = document.createElement("div");
       roBody.className = "consult-readonly";
       roBody.textContent = sec.text || "";
       card.appendChild(roBody);
 
-      record.readonlyTitle = sec.title;
       record.readonlyText = sec.text || "";
       container.appendChild(card);
       sectionRecords.push(record);
       return;
     }
-
-    var headingInput = document.createElement("input");
-    headingInput.type = "text";
-    headingInput.className = "consult-heading-input";
-    headingInput.value = sec.title;
-    headingInput.setAttribute("aria-label", sec.title + " heading");
-    headingInput.addEventListener("input", onEdited);
-    card.appendChild(headingInput);
-    record.headingInput = headingInput;
 
     if (sec.kind === "consult-request") {
       var grid = document.createElement("div");
@@ -222,7 +213,7 @@ function collectCurrentSections(sectionRecords) {
       return {
         id: rec.id,
         kind: rec.kind,
-        title: rec.readonlyTitle,
+        title: rec.title,
         text: rec.readonlyText
       };
     }
@@ -230,7 +221,7 @@ function collectCurrentSections(sectionRecords) {
       return {
         id: rec.id,
         kind: rec.kind,
-        title: rec.headingInput.value,
+        title: rec.title,
         requestingPhysician: rec.requestingPhysicianInput.value,
         reasonForConsult: rec.reasonForConsultInput.value
       };
@@ -239,7 +230,7 @@ function collectCurrentSections(sectionRecords) {
       return {
         id: rec.id,
         kind: rec.kind,
-        title: rec.headingInput.value,
+        title: rec.title,
         rows: rec.rowInputs.map(function (ri) {
           return {
             test: ri.testInput.value,
@@ -252,7 +243,7 @@ function collectCurrentSections(sectionRecords) {
     return {
       id: rec.id,
       kind: rec.kind,
-      title: rec.headingInput.value,
+      title: rec.title,
       text: rec.textarea.value
     };
   });

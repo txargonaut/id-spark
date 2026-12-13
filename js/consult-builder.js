@@ -538,7 +538,7 @@ export function buildDocumentReference(opts) {
           display: "Consult note"
         }
       ],
-      text: "Infectious Disease Consult Note (Draft)"
+      text: "Infectious Disease Consult Note"
     },
     category: [
       {
@@ -557,14 +557,14 @@ export function buildDocumentReference(opts) {
       display: formatName(patient)
     },
     date: nowIso,
-    description: "Draft Infectious Disease Consult Note",
+    description: "Infectious Disease Consult Note",
     content: [
       {
         attachment: {
           contentType: "text/plain",
           language: "en-US",
           data: encodeBase64Utf8(noteText),
-          title: "Draft Infectious Disease Consult Note",
+          title: "Infectious Disease Consult Note",
           creation: nowIso
         }
       }
