@@ -84,7 +84,7 @@
         </section>
       </div>
 
-      <!-- Row 1: Hospital course summary (AI-generated) & Problem List -->
+      <!-- Row 1: Hospital course summary (AI-generated) & Problem/Medication Lists -->
       <div class="row-course">
         <section class="card" aria-label="Hospital course summary">
           <div class="course-head">
@@ -113,34 +113,35 @@
           <div id="course-body" class="course-body muted">Preparing hospital course summary…</div>
         </section>
 
-        <section class="card" aria-label="Problem list">
-          <h2>Problem List</h2>
-          <div id="problem-list" class="report-list meds-scroll"></div>
-        </section>
-      </div>
-
-      <!-- Row 2: Clinical notes by hospitalization day & Inpatient Medications -->
-      <div class="row-course">
-        <section class="card" aria-label="Clinical notes">
-          <div class="course-head">
-            <div class="course-title-wrap">
-              <h2>Clinical Notes</h2>
-              <span id="notes-encounter-note" class="course-ai-note" hidden></span>
-            </div>
+        <section class="card clinicallist-card" aria-label="Problem list and medication list">
+          <div class="card-tabs" role="tablist" aria-label="Problem and medication lists">
+            <button id="tab-problem-list" class="card-tab" type="button" role="tab" aria-selected="true" aria-controls="problem-list">Problem List</button>
+            <button id="tab-medication-list" class="card-tab" type="button" role="tab" aria-selected="false" aria-controls="medications">Medication List</button>
           </div>
-          <div id="notes-tabs" class="notes-tabs" role="tablist" aria-label="Hospitalization days" hidden></div>
-          <div id="notes-panel" class="notes-panel" role="tabpanel">
-            <p class="muted">No clinical notes recorded.</p>
-          </div>
-        </section>
-
-        <section class="card meds-card" aria-label="Inpatient medications">
-          <h2>Inpatient Medications</h2>
-          <div class="meds-scroll-wrap">
-            <div id="medications" class="report-list meds-scroll-fill"></div>
+          <div class="clinicallist-scroll-wrap">
+            <div id="problem-list" class="report-list clinicallist-scroll-fill" role="tabpanel" aria-labelledby="tab-problem-list"></div>
+            <div id="medications" class="report-list clinicallist-scroll-fill" role="tabpanel" aria-labelledby="tab-medication-list" hidden></div>
           </div>
         </section>
       </div>
+
+      <!-- Row 2: Clinical notes by hospitalization day (full width) -->
+      <section class="card" aria-label="Clinical notes">
+        <div class="course-head">
+          <div class="course-title-wrap">
+            <h2>Clinical Notes</h2>
+            <span id="notes-encounter-note" class="course-ai-note" hidden></span>
+          </div>
+        </div>
+        <div id="notes-tabs-wrap" class="notes-tabs-wrap" hidden>
+          <button id="notes-tabs-prev" class="notes-tabs-nav" type="button" aria-label="Scroll earlier days" hidden>&lsaquo;</button>
+          <div id="notes-tabs" class="notes-tabs" role="tablist" aria-label="Hospitalization days"></div>
+          <button id="notes-tabs-next" class="notes-tabs-nav" type="button" aria-label="Scroll later days" hidden>&rsaquo;</button>
+        </div>
+        <div id="notes-panel" class="notes-panel" role="tabpanel">
+          <p class="muted">No clinical notes recorded.</p>
+        </div>
+      </section>
 
       <!-- Row 3: Fever curve & WBC count (left) | Most recent labs (right) -->
       <div class="row-two-col">

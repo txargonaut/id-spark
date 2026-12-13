@@ -77,6 +77,60 @@ document.getElementById("id-problems-refresh").addEventListener("click", functio
 wireCopyButton("course-copy", "course-body");
 wireCopyButton("id-problems-copy", "id-problems-body");
 
+function wireClinicalListTabs() {
+  var entries = [
+    {
+      tab: document.getElementById("tab-problem-list"),
+      panel: document.getElementById("problem-list")
+    },
+    {
+      tab: document.getElementById("tab-medication-list"),
+      panel: document.getElementById("medications")
+    }
+  ].filter(function (entry) {
+    return entry.tab && entry.panel;
+  });
+  if (!entries.length) return;
+
+  function activate(idx, focusTab) {
+    for (var i = 0; i < entries.length; i++) {
+      var isSelected = i === idx;
+      entries[i].tab.setAttribute("aria-selected", isSelected ? "true" : "false");
+      entries[i].tab.tabIndex = isSelected ? 0 : -1;
+      entries[i].panel.hidden = !isSelected;
+    }
+    if (focusTab) {
+      entries[idx].tab.focus();
+    }
+  }
+
+  entries.forEach(function (entry, idx) {
+    entry.tab.addEventListener("click", function () {
+      activate(idx, false);
+    });
+    entry.tab.addEventListener("keydown", function (event) {
+      var nextIdx = null;
+      if (event.key === "ArrowRight") {
+        nextIdx = (idx + 1) % entries.length;
+      } else if (event.key === "ArrowLeft") {
+        nextIdx = (idx - 1 + entries.length) % entries.length;
+      } else if (event.key === "Home") {
+        nextIdx = 0;
+      } else if (event.key === "End") {
+        nextIdx = entries.length - 1;
+      }
+      if (nextIdx !== null) {
+        event.preventDefault();
+        activate(nextIdx, true);
+      }
+    });
+  });
+
+  activate(0, false);
+}
+
+wireClinicalListTabs();
+
 function getGeneratedText(bodyId) {
   var el = document.getElementById(bodyId);
   if (!el || el.classList.contains("muted") || el.classList.contains("error")) return "";

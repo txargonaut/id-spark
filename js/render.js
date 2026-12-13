@@ -16,6 +16,7 @@ import {
   shortLabName,
   formatDateTime,
   formatShortDate,
+  formatTime,
   formatAxisDate,
   decodeBase64Utf8,
   calendarDayKey,
@@ -157,11 +158,21 @@ export function renderProblemList(problems) {
   });
 }
 
+var cleanupNotesTabsOverflow = null;
+
 export function renderClinicalNotes(documents, encounters) {
+  var tabsWrapEl = document.getElementById("notes-tabs-wrap");
   var tabsEl = document.getElementById("notes-tabs");
+  var tabsPrevBtn = document.getElementById("notes-tabs-prev");
+  var tabsNextBtn = document.getElementById("notes-tabs-next");
   var panelEl = document.getElementById("notes-panel");
   tabsEl.textContent = "";
   panelEl.textContent = "";
+
+  if (cleanupNotesTabsOverflow) {
+    cleanupNotesTabsOverflow();
+    cleanupNotesTabsOverflow = null;
+  }
 
   var inpatientEncounter = findMostRecentInpatientEncounter(encounters);
   var encounterNoteEl = document.getElementById("notes-encounter-note");
@@ -188,7 +199,13 @@ export function renderClinicalNotes(documents, encounters) {
   });
 
   if (!notes.length) {
-    tabsEl.hidden = true;
+    if (tabsWrapEl) {
+      tabsWrapEl.hidden = true;
+    } else {
+      tabsEl.hidden = true;
+    }
+    if (tabsPrevBtn) tabsPrevBtn.hidden = true;
+    if (tabsNextBtn) tabsNextBtn.hidden = true;
     var empty = document.createElement("p");
     empty.className = "muted";
     empty.textContent = inpatientEncounter
@@ -240,16 +257,60 @@ export function renderClinicalNotes(documents, encounters) {
 
   // Default to Hospital Day 1.
   var activeIndex = 0;
+  var selectedNoteByDay = {};
 
-  tabsEl.hidden = false;
+  if (tabsWrapEl) {
+    tabsWrapEl.hidden = false;
+  } else {
+    tabsEl.hidden = false;
+  }
 
-  function selectDay(idx) {
+  function syncTabsOverflow() {
+    var overflows = tabsEl.scrollWidth > tabsEl.clientWidth + 1;
+    if (tabsPrevBtn) {
+      tabsPrevBtn.hidden = !overflows;
+      tabsPrevBtn.disabled = !overflows || tabsEl.scrollLeft <= 1;
+    }
+    if (tabsNextBtn) {
+      tabsNextBtn.hidden = !overflows;
+      tabsNextBtn.disabled = !overflows || (tabsEl.scrollLeft + tabsEl.clientWidth >= tabsEl.scrollWidth - 1);
+    }
+  }
+
+  function scrollTabsBy(dir) {
+    var step = Math.max(140, Math.round(tabsEl.clientWidth * 0.75));
+    if (tabsEl.scrollBy) {
+      tabsEl.scrollBy({ left: dir * step, behavior: "smooth" });
+    } else {
+      tabsEl.scrollLeft += dir * step;
+    }
+  }
+
+  function onPrevClick() { scrollTabsBy(-1); }
+  function onNextClick() { scrollTabsBy(1); }
+
+  if (tabsPrevBtn) tabsPrevBtn.addEventListener("click", onPrevClick);
+  if (tabsNextBtn) tabsNextBtn.addEventListener("click", onNextClick);
+  tabsEl.addEventListener("scroll", syncTabsOverflow);
+  window.addEventListener("resize", syncTabsOverflow);
+
+  cleanupNotesTabsOverflow = function () {
+    if (tabsPrevBtn) tabsPrevBtn.removeEventListener("click", onPrevClick);
+    if (tabsNextBtn) tabsNextBtn.removeEventListener("click", onNextClick);
+    tabsEl.removeEventListener("scroll", syncTabsOverflow);
+    window.removeEventListener("resize", syncTabsOverflow);
+  };
+
+  function selectDay(idx, shouldScrollTab) {
     activeIndex = idx;
     var buttons = tabsEl.querySelectorAll(".notes-tab");
     for (var b = 0; b < buttons.length; b++) {
       buttons[b].setAttribute("aria-selected", b === idx ? "true" : "false");
     }
-    renderDayNotes(panelEl, days[idx]);
+    if (shouldScrollTab && buttons[idx] && buttons[idx].scrollIntoView) {
+      buttons[idx].scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+    }
+    renderDayNotes(panelEl, days[idx], selectedNoteByDay);
   }
 
   days.forEach(function (day, idx) {
@@ -270,14 +331,58 @@ export function renderClinicalNotes(documents, encounters) {
       btn.appendChild(dateSpan);
     }
 
-    btn.addEventListener("click", function () { selectDay(idx); });
+    btn.addEventListener("click", function () { selectDay(idx, true); });
     tabsEl.appendChild(btn);
   });
 
-  selectDay(activeIndex);
+  selectDay(activeIndex, false);
+  syncTabsOverflow();
+  if (typeof requestAnimationFrame === "function") {
+    requestAnimationFrame(syncTabsOverflow);
+  }
 }
 
-function renderDayNotes(panelEl, day) {
+function buildNoteEntry(note) {
+  var entry = document.createElement("article");
+  entry.className = "note-entry";
+
+  var meta = document.createElement("div");
+  meta.className = "note-meta";
+
+  var titleWrap = document.createElement("span");
+  titleWrap.className = "note-title-wrap";
+
+  var badgeInfo = classifyNote(note);
+  if (badgeInfo) {
+    var badge = document.createElement("span");
+    badge.className = "note-badge" + (badgeInfo.cls ? " " + badgeInfo.cls : "");
+    badge.textContent = badgeInfo.label;
+    titleWrap.appendChild(badge);
+  }
+
+  var titleEl = document.createElement("span");
+  titleEl.className = "note-title";
+  titleEl.textContent = codeText(note.type) || note.description || "Clinical Note";
+  titleWrap.appendChild(titleEl);
+
+  var dateEl = document.createElement("span");
+  dateEl.textContent = formatDateTime(note.date);
+
+  meta.appendChild(titleWrap);
+  meta.appendChild(dateEl);
+
+  var bodyEl = document.createElement("pre");
+  bodyEl.className = "note-body";
+  var attachment = note.content && note.content[0] && note.content[0].attachment;
+  var text = attachment && attachment.data ? decodeBase64Utf8(attachment.data) : "";
+  bodyEl.textContent = text || note.description || "Note content unavailable.";
+
+  entry.appendChild(meta);
+  entry.appendChild(bodyEl);
+  return entry;
+}
+
+function renderDayNotes(panelEl, day, selectedNoteByDay) {
   panelEl.textContent = "";
   if (!day || !day.notes.length) {
     var empty = document.createElement("p");
@@ -287,45 +392,110 @@ function renderDayNotes(panelEl, day) {
     return;
   }
 
-  day.notes.forEach(function (note) {
-    var entry = document.createElement("article");
-    entry.className = "note-entry";
+  if (day.notes.length === 1) {
+    panelEl.appendChild(buildNoteEntry(day.notes[0]));
+    return;
+  }
 
-    var meta = document.createElement("div");
-    meta.className = "note-meta";
+  var splitEl = document.createElement("div");
+  splitEl.className = "notes-split";
 
-    var titleWrap = document.createElement("span");
-    titleWrap.className = "note-title-wrap";
+  var listEl = document.createElement("div");
+  listEl.className = "notes-list";
+  listEl.setAttribute("aria-label", "Notes for this day");
+
+  var detailEl = document.createElement("div");
+  detailEl.className = "notes-detail";
+
+  var buttons = [];
+
+  function selectNote(idx) {
+    if (selectedNoteByDay) {
+      selectedNoteByDay[day.key] = idx;
+    }
+    for (var i = 0; i < buttons.length; i++) {
+      if (i === idx) {
+        buttons[i].setAttribute("aria-current", "true");
+      } else {
+        buttons[i].removeAttribute("aria-current");
+      }
+    }
+    detailEl.textContent = "";
+    detailEl.appendChild(buildNoteEntry(day.notes[idx]));
+  }
+
+  day.notes.forEach(function (note, idx) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "notes-list-item";
+
+    var titleText = codeText(note.type) || note.description || "Clinical Note";
+    btn.title = titleText;
+
+    var headEl = document.createElement("div");
+    headEl.className = "notes-list-item-head";
 
     var badgeInfo = classifyNote(note);
     if (badgeInfo) {
       var badge = document.createElement("span");
       badge.className = "note-badge" + (badgeInfo.cls ? " " + badgeInfo.cls : "");
       badge.textContent = badgeInfo.label;
-      titleWrap.appendChild(badge);
+      headEl.appendChild(badge);
+    }
+
+    var timeText = formatTime(note.date);
+    if (timeText) {
+      var timeEl = document.createElement("span");
+      timeEl.className = "notes-list-time";
+      timeEl.textContent = timeText;
+      headEl.appendChild(timeEl);
+    }
+
+    if (headEl.childNodes.length) {
+      btn.appendChild(headEl);
     }
 
     var titleEl = document.createElement("span");
-    titleEl.className = "note-title";
-    titleEl.textContent = codeText(note.type) || note.description || "Clinical Note";
-    titleWrap.appendChild(titleEl);
+    titleEl.className = "notes-list-title";
+    titleEl.textContent = titleText;
+    btn.appendChild(titleEl);
 
-    var dateEl = document.createElement("span");
-    dateEl.textContent = formatDateTime(note.date);
+    btn.addEventListener("click", function () {
+      selectNote(idx);
+    });
+    btn.addEventListener("keydown", function (event) {
+      var nextIdx = null;
+      if (event.key === "ArrowDown") {
+        nextIdx = (idx + 1) % day.notes.length;
+      } else if (event.key === "ArrowUp") {
+        nextIdx = (idx - 1 + day.notes.length) % day.notes.length;
+      } else if (event.key === "Home") {
+        nextIdx = 0;
+      } else if (event.key === "End") {
+        nextIdx = day.notes.length - 1;
+      }
+      if (nextIdx !== null) {
+        event.preventDefault();
+        selectNote(nextIdx);
+        buttons[nextIdx].focus();
+      }
+    });
 
-    meta.appendChild(titleWrap);
-    meta.appendChild(dateEl);
-
-    var bodyEl = document.createElement("pre");
-    bodyEl.className = "note-body";
-    var attachment = note.content && note.content[0] && note.content[0].attachment;
-    var text = attachment && attachment.data ? decodeBase64Utf8(attachment.data) : "";
-    bodyEl.textContent = text || note.description || "Note content unavailable.";
-
-    entry.appendChild(meta);
-    entry.appendChild(bodyEl);
-    panelEl.appendChild(entry);
+    buttons.push(btn);
+    listEl.appendChild(btn);
   });
+
+  var initialIdx = selectedNoteByDay && typeof selectedNoteByDay[day.key] === "number"
+    ? selectedNoteByDay[day.key]
+    : 0;
+  if (initialIdx < 0 || initialIdx >= day.notes.length) {
+    initialIdx = 0;
+  }
+
+  splitEl.appendChild(listEl);
+  splitEl.appendChild(detailEl);
+  panelEl.appendChild(splitEl);
+  selectNote(initialIdx);
 }
 
 export function findMostRecentInpatientEncounter(encounters) {
@@ -881,7 +1051,7 @@ function renderMedicationList(container, list, emptyText, fallbackName) {
 
 export function renderMedications(medications) {
   var container = document.getElementById("medications");
-  renderMedicationList(container, medications || [], "No inpatient medications recorded.", "Medication");
+  renderMedicationList(container, medications || [], "No medications recorded.", "Medication");
 }
 
 export async function renderAntibiotics(medications, context) {

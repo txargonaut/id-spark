@@ -176,6 +176,15 @@ export function formatShortDate(str) {
   return d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
+export function formatTime(str) {
+  if (!str) return "";
+  var trimmed = String(str).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return "";
+  var d = new Date(trimmed);
+  if (isNaN(d.getTime())) return "";
+  return d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+}
+
 export function formatAxisDate(val) {
   if (val === null || val === undefined || val === "") return "";
   var d = val instanceof Date ? val : new Date(val);
