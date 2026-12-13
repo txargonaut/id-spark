@@ -11,7 +11,8 @@ import {
   formatObsValue,
   formatDateTime,
   formatShortDate,
-  encodeBase64Utf8
+  encodeBase64Utf8,
+  formatLocalIsoDateTime
 } from "./utils.js";
 import {
   isConditionActive,
@@ -510,7 +511,7 @@ export function buildDocumentReference(opts) {
     throw new Error("Cannot save draft note: missing patient ID.");
   }
 
-  var nowIso = new Date().toISOString();
+  var nowIso = formatLocalIsoDateTime(new Date());
   var noteText = String(safeOpts.noteText || "");
   var provider = safeOpts.provider || null;
   var fhirUser = safeOpts.fhirUser ? String(safeOpts.fhirUser).trim() : "";

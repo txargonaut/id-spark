@@ -15,14 +15,31 @@ export function fallbackCopyText(text, onSuccess) {
 
 export function calendarDayKey(str) {
   if (!str) return "";
-  var m = /^(\d{4}-\d{2}-\d{2})/.exec(str);
-  if (m) return m[1];
-  var d = new Date(str);
-  if (isNaN(d.getTime())) return "";
-  var y = d.getFullYear();
-  var mo = String(d.getMonth() + 1).padStart(2, "0");
-  var da = String(d.getDate()).padStart(2, "0");
-  return y + "-" + mo + "-" + da;
+  var trimmed = String(str).trim();
+  var dateOnly = /^(\d{4}-\d{2}-\d{2})$/.exec(trimmed);
+  if (dateOnly) return dateOnly[1];
+  var d = new Date(trimmed);
+  if (!isNaN(d.getTime())) {
+    var y = d.getFullYear();
+    var mo = String(d.getMonth() + 1).padStart(2, "0");
+    var da = String(d.getDate()).padStart(2, "0");
+    return y + "-" + mo + "-" + da;
+  }
+  var fallback = /^(\d{4}-\d{2}-\d{2})/.exec(trimmed);
+  return fallback ? fallback[1] : "";
+}
+
+export function formatLocalIsoDateTime(date) {
+  var d = date instanceof Date ? date : new Date();
+  var pad = function (n) { return String(n).padStart(2, "0"); };
+  var offsetMin = -d.getTimezoneOffset();
+  var sign = offsetMin >= 0 ? "+" : "-";
+  var absMin = Math.abs(offsetMin);
+  var offH = pad(Math.floor(absMin / 60));
+  var offM = pad(absMin % 60);
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
+    "T" + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()) +
+    sign + offH + ":" + offM;
 }
 
 export function addCalendarDays(dayKey, offset) {

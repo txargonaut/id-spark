@@ -19,7 +19,6 @@ import {
   formatAxisDate,
   decodeBase64Utf8,
   calendarDayKey,
-  addCalendarDays,
   diffCalendarDays,
   formatTabDate
 } from "./utils.js";
@@ -214,23 +213,21 @@ export function renderClinicalNotes(documents, encounters) {
   var startKey = (inpatientEncounter && inpatientEncounter.period && inpatientEncounter.period.start
     ? calendarDayKey(inpatientEncounter.period.start)
     : "") || datedKeys[0];
-  var endKey = datedKeys.length ? datedKeys[datedKeys.length - 1] : startKey;
   if (startKey && datedKeys.length && datedKeys[0] < startKey) {
     startKey = datedKeys[0];
   }
 
   var days = [];
-  if (startKey && endKey) {
-    var totalDays = diffCalendarDays(startKey, endKey) + 1;
-    for (var i = 0; i < totalDays; i++) {
-      var key = addCalendarDays(startKey, i);
+  if (startKey && datedKeys.length) {
+    datedKeys.forEach(function (key) {
+      var dayNum = diffCalendarDays(startKey, key) + 1;
       days.push({
         key: key,
-        label: "Day " + (i + 1),
+        label: "Day " + dayNum,
         dateLabel: formatTabDate(key),
-        notes: notesByDay[key] || []
+        notes: notesByDay[key]
       });
-    }
+    });
   }
   if (notesByDay.undated) {
     days.push({
