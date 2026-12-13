@@ -59,8 +59,7 @@ export function diffCalendarDays(startKey, endKey) {
 export function formatTabDate(dayKey) {
   var parts = dayKey.split("-");
   if (parts.length !== 3) return dayKey;
-  var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return Number(parts[1]) + "/" + Number(parts[2]) + "/" + parts[0];
 }
 
 export function hasCategory(resource, code) {
@@ -183,6 +182,22 @@ export function formatTime(str) {
   var d = new Date(trimmed);
   if (isNaN(d.getTime())) return "";
   return d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+}
+
+export function formatNumericDateTime(str) {
+  if (!str) return "";
+  var trimmed = String(str).trim();
+  var dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (dateOnly) {
+    return Number(dateOnly[2]) + "/" + Number(dateOnly[3]) + "/" + dateOnly[1];
+  }
+  var d = new Date(trimmed);
+  if (isNaN(d.getTime())) return "";
+  var mm = d.getMonth() + 1;
+  var dd = d.getDate();
+  var yyyy = d.getFullYear();
+  var time = d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  return mm + "/" + dd + "/" + yyyy + " " + time;
 }
 
 export function formatAxisDate(val) {

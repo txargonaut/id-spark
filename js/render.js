@@ -16,7 +16,7 @@ import {
   shortLabName,
   formatDateTime,
   formatShortDate,
-  formatTime,
+  formatNumericDateTime,
   formatAxisDate,
   decodeBase64Utf8,
   calendarDayKey,
@@ -181,8 +181,7 @@ export function renderClinicalNotes(documents, encounters) {
       ? calendarDayKey(inpatientEncounter.period.start)
       : "";
     if (encStartKey) {
-      var encParts = encStartKey.split("-");
-      encounterNoteEl.textContent = "For inpatient encounter starting on " + encParts[1] + "/" + encParts[2] + "/" + encParts[0];
+      encounterNoteEl.textContent = "For inpatient encounter starting on " + formatTabDate(encStartKey);
       encounterNoteEl.hidden = false;
     } else if (inpatientEncounter) {
       encounterNoteEl.textContent = "For most recent inpatient encounter";
@@ -443,7 +442,7 @@ function renderDayNotes(panelEl, day, selectedNoteByDay) {
       headEl.appendChild(badge);
     }
 
-    var timeText = formatTime(note.date);
+    var timeText = formatNumericDateTime(note.date);
     if (timeText) {
       var timeEl = document.createElement("span");
       timeEl.className = "notes-list-time";
