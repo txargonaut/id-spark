@@ -7998,6 +7998,7 @@
       "resource": {
         "resourceType": "DocumentReference",
         "status": "current",
+        "docStatus": "final",
         "type": {
           "coding": [
             {
@@ -8057,6 +8058,7 @@
       "resource": {
         "resourceType": "DocumentReference",
         "status": "current",
+        "docStatus": "final",
         "type": {
           "coding": [
             {
@@ -8116,6 +8118,7 @@
       "resource": {
         "resourceType": "DocumentReference",
         "status": "current",
+        "docStatus": "final",
         "type": {
           "coding": [
             {
@@ -8175,6 +8178,7 @@
       "resource": {
         "resourceType": "DocumentReference",
         "status": "current",
+        "docStatus": "final",
         "type": {
           "coding": [
             {
@@ -8234,6 +8238,7 @@
       "resource": {
         "resourceType": "DocumentReference",
         "status": "current",
+        "docStatus": "final",
         "type": {
           "coding": [
             {
@@ -8293,6 +8298,7 @@
       "resource": {
         "resourceType": "DocumentReference",
         "status": "current",
+        "docStatus": "final",
         "type": {
           "coding": [
             {

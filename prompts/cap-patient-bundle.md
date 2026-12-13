@@ -50,4 +50,4 @@ Generate a valid **FHIR R4 `Bundle`** JSON document (`"type": "transaction"`) re
 8. **Laboratory Observations & DiagnosticReports**: Daily CBC and Comprehensive Metabolic Panels across all 4 hospital days showing normalizing WBC, glucose, and renal function, plus admission inflammatory markers (ESR, CRP, procalcitonin).
 9. **Microbiology**: Observations and DiagnosticReports for Blood Culture (no growth at 72 hours) and Sputum Culture (*Haemophilus influenzae*).
 10. **Radiology**: DiagnosticReports with narrative findings/impressions (base64-encoded `presentedForm` + `conclusion`) for the Day 1 Chest X-ray and Day 2 CT Chest.
-11. **Clinical Notes (`DocumentReference`)**: Base64-encoded plain-text notes for the Admission H&P, Hospital Day 1–4 Progress Notes (by the attending), and the Day 2 Pulmonary Medicine Consultation Note (by Dr. Barry Nicolas).
+11. **Clinical Notes (`DocumentReference`)**: Base64-encoded plain-text notes (`status`: `current`, `docStatus`: `final`) for the Admission H&P, Hospital Day 1–4 Progress Notes (by the attending), and the Day 2 Pulmonary Medicine Consultation Note (by Dr. Barry Nicolas).

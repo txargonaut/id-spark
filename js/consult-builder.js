@@ -569,7 +569,7 @@ export function serializeConsultNoteHtml(sections) {
 
     if (sec && sec.kind === "table") {
       var tableHtml = formatHtmlTable(sec.columns, sec.rows);
-      return tableHtml ? heading + tableHtml : heading;
+      return tableHtml ? heading + tableHtml + "<p><br></p>" : heading;
     }
 
     var body = sec && sec.text != null ? String(sec.text).trim() : "";
