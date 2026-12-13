@@ -819,6 +819,125 @@ button {
   cursor: default;
 }
 
+.consult-readonly-heading {
+  margin: 0;
+}
+
+.consult-readonly {
+  white-space: pre-wrap;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--text);
+  background: #f1f5f9;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.6rem 0.75rem;
+}
+
+.consult-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.consult-labs-table th {
+  position: static;
+  background: #f8fafc;
+}
+
+.consult-labs-table td {
+  padding: 0.28rem 0.45rem;
+}
+
+.consult-table-input {
+  width: 100%;
+  font: inherit;
+  font-size: 0.88rem;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 0.25rem 0.4rem;
+}
+
+.consult-table-test {
+  font-weight: 600;
+}
+
+.consult-table-input:hover {
+  border-color: var(--border);
+  background: #f8fafc;
+}
+
+.consult-table-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: #ffffff;
+}
+
+.consult-dialog {
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  max-width: 460px;
+  width: 92%;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 16px 40px rgba(16, 24, 40, 0.22);
+}
+
+.consult-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(2px);
+}
+
+.consult-dialog-card {
+  padding: 1.25rem 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.consult-dialog-title {
+  margin: 0;
+  font-size: 1rem;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--text);
+}
+
+.consult-dialog-success .consult-dialog-title {
+  color: #067647;
+}
+
+.consult-dialog-error .consult-dialog-title {
+  color: var(--danger);
+}
+
+.consult-dialog-message {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.45;
+}
+
+.consult-dialog-id {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  background: #ecfdf3;
+  border: 1px solid #abefc6;
+  color: #067647;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  word-break: break-all;
+}
+
+.consult-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.25rem;
+}
+
 @media (max-width: 960px) {
   body {
     width: 95%;

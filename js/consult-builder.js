@@ -19,7 +19,7 @@ import {
   extractBoundsPeriods
 } from "./render.js";
 
-export var HARDCODED_PFSH = "Past/family/social history reviewed in EMR";
+export var HARDCODED_PFSH = "Past/family/social history reviewed in EHR";
 
 export var HARDCODED_ROS = [
   "- Constitutional: Denies fever, chills, night sweats, unintentional weight loss or gain, or fatigue.",
@@ -91,95 +91,111 @@ function formatDateOnlyOrDateTime(str) {
   return formatDateTime(str);
 }
 
-function formatLabObsLine(label, obs) {
-  if (!obs) return "- " + label + ": Not recorded";
-  var val = formatObsValue(obs);
-  var dt = formatShortDate(obsTime(obs));
-  return "- " + label + ": " + val + (dt ? " (" + dt + ")" : "");
-}
-
-function formatVitalLine(label, obs) {
-  if (!obs) return "";
-  var val = formatObsValue(obs);
-  if (!val || val === "—") return "";
-  var dt = formatShortDate(obsTime(obs));
-  return "- " + label + ": " + val + (dt ? " (" + dt + ")" : "");
-}
-
-function formatBloodPressureLine(observations) {
-  var bpObs = latestByCode(observations, ["85354-9", "55284-4"]);
-  if (bpObs) {
-    return formatVitalLine("Blood Pressure", bpObs);
+function buildLabRow(label, obs) {
+  if (!obs) {
+    return { test: label, result: "Not recorded", collected: "" };
   }
-  var sysObs = latestByCode(observations, ["8480-6"]);
-  var diaObs = latestByCode(observations, ["8462-4"]);
-  if (sysObs && diaObs &&
-      sysObs.valueQuantity && sysObs.valueQuantity.value != null &&
-      diaObs.valueQuantity && diaObs.valueQuantity.value != null) {
-    var unit = sysObs.valueQuantity.unit || diaObs.valueQuantity.unit || "mmHg";
-    var rawTime = obsTime(sysObs) || obsTime(diaObs);
-    var dt = formatShortDate(rawTime);
-    return "- Blood Pressure: " + sysObs.valueQuantity.value + "/" + diaObs.valueQuantity.value +
-      (unit ? " " + unit : "") + (dt ? " (" + dt + ")" : "");
-  }
-  return "";
+  return {
+    test: label,
+    result: formatObsValue(obs),
+    collected: formatShortDate(obsTime(obs))
+  };
 }
 
-function formatVitalsSection(observations) {
-  var lines = [
-    formatVitalLine("Temperature", latestByCode(observations, ["8310-5"])),
-    formatVitalLine("Heart Rate", latestByCode(observations, ["8867-4"])),
-    formatVitalLine("Respiratory Rate", latestByCode(observations, ["9279-1"])),
-    formatBloodPressureLine(observations),
-    formatVitalLine("SpO2", latestByCode(observations, ["59408-5", "2708-6"])),
-    formatVitalLine("Height", latestByCode(observations, ["8302-2"])),
-    formatVitalLine("Weight", latestByCode(observations, ["29463-7"]))
-  ].filter(Boolean);
-
-  return lines.length ? lines.join("\n") : "No vital signs recorded.";
-}
-
-function formatLaboratorySection(patient, observations) {
-  var lines = [];
+function buildLaboratoryRows(patient, observations) {
+  var rows = [];
   var bunObs = latestByCode(observations, ["3094-0", "6299-2"]);
   var scrObs = latestByCode(observations, ["2160-0", "38483-4"]);
   var crclObs = latestByCode(observations, ["2164-2"]);
   var weightObs = latestByCode(observations, ["29463-7"]);
 
-  lines.push(formatLabObsLine("BUN", bunObs));
-  lines.push(formatLabObsLine("Creatinine", scrObs));
+  rows.push(buildLabRow("BUN", bunObs));
+  rows.push(buildLabRow("Creatinine", scrObs));
 
   if (crclObs && crclObs.valueQuantity && crclObs.valueQuantity.value != null) {
     var crclUnit = crclObs.valueQuantity.unit || "mL/min";
-    var crclDt = formatShortDate(obsTime(crclObs));
-    lines.push("- CrCl: " + Number(crclObs.valueQuantity.value).toFixed(0) + " " + crclUnit + (crclDt ? " (" + crclDt + ")" : ""));
+    rows.push({
+      test: "CrCl",
+      result: Number(crclObs.valueQuantity.value).toFixed(0) + " " + crclUnit,
+      collected: formatShortDate(obsTime(crclObs))
+    });
   } else {
     var ageYears = computeAgeYears(patient && patient.birthDate);
     var weightKg = extractWeightKg(weightObs);
     var gender = patient && patient.gender;
     if (ageYears != null && weightKg != null && scrObs && scrObs.valueQuantity && scrObs.valueQuantity.value > 0 &&
-        (gender === "male" || gender === "female")) {
+      (gender === "male" || gender === "female")) {
       var scr = Number(scrObs.valueQuantity.value);
       var crcl = ((140 - ageYears) * weightKg) / (72 * scr) * (gender === "female" ? 0.85 : 1);
-      lines.push("- CrCl: " + Math.round(crcl) + " mL/min (CG)");
+      rows.push({
+        test: "CrCl",
+        result: Math.round(crcl) + " mL/min (CG)",
+        collected: formatShortDate(obsTime(scrObs))
+      });
     } else {
-      lines.push("- CrCl: Not recorded");
+      rows.push({ test: "CrCl", result: "Not recorded", collected: "" });
     }
   }
 
-  lines.push(formatLabObsLine("WBC", latestByCode(observations, ["6690-2", "26464-8", "804-5", "33256-9"])));
-  lines.push(formatLabObsLine("Hgb", latestByCode(observations, ["718-7", "20509-6"])));
-  lines.push(formatLabObsLine("Hct", latestByCode(observations, ["4544-3", "20570-8", "71833-8"])));
-  lines.push(formatLabObsLine("Plt", latestByCode(observations, ["777-3", "26515-7", "778-1"])));
+  rows.push(buildLabRow("WBC", latestByCode(observations, ["6690-2", "26464-8", "804-5", "33256-9"])));
+  rows.push(buildLabRow("Hgb", latestByCode(observations, ["718-7", "20509-6"])));
+  rows.push(buildLabRow("Hct", latestByCode(observations, ["4544-3", "20570-8", "71833-8"])));
+  rows.push(buildLabRow("Plt", latestByCode(observations, ["777-3", "26515-7", "778-1"])));
 
   var esrObs = latestByCode(observations, ["4537-7", "30341-2", "18184-2"]);
   var crpObs = latestByCode(observations, ["1988-5", "30522-7"]);
   var pctObs = latestByCode(observations, ["33959-8", "75241-0"]);
-  if (esrObs) lines.push(formatLabObsLine("ESR", esrObs));
-  if (crpObs) lines.push(formatLabObsLine("CRP", crpObs));
-  if (pctObs) lines.push(formatLabObsLine("Procalcitonin", pctObs));
+  if (esrObs) rows.push(buildLabRow("ESR", esrObs));
+  if (crpObs) rows.push(buildLabRow("CRP", crpObs));
+  if (pctObs) rows.push(buildLabRow("Procalcitonin", pctObs));
 
-  return lines.join("\n");
+  return rows;
+}
+
+function buildVitalRow(label, obs) {
+  if (!obs) return null;
+  var val = formatObsValue(obs);
+  if (!val || val === "—") return null;
+  return {
+    test: label,
+    result: val,
+    collected: formatShortDate(obsTime(obs))
+  };
+}
+
+function buildBloodPressureRow(observations) {
+  var bpObs = latestByCode(observations, ["85354-9", "55284-4"]);
+  if (bpObs) {
+    return buildVitalRow("Blood Pressure", bpObs);
+  }
+  var sysObs = latestByCode(observations, ["8480-6"]);
+  var diaObs = latestByCode(observations, ["8462-4"]);
+  if (sysObs && diaObs &&
+    sysObs.valueQuantity && sysObs.valueQuantity.value != null &&
+    diaObs.valueQuantity && diaObs.valueQuantity.value != null) {
+    var unit = sysObs.valueQuantity.unit || diaObs.valueQuantity.unit || "mmHg";
+    var rawTime = obsTime(sysObs) || obsTime(diaObs);
+    return {
+      test: "Blood Pressure",
+      result: sysObs.valueQuantity.value + "/" + diaObs.valueQuantity.value + (unit ? " " + unit : ""),
+      collected: formatShortDate(rawTime)
+    };
+  }
+  return null;
+}
+
+function buildVitalsRows(observations) {
+  var rows = [
+    buildVitalRow("Temperature", latestByCode(observations, ["8310-5"])),
+    buildVitalRow("Heart Rate", latestByCode(observations, ["8867-4"])),
+    buildVitalRow("Respiratory Rate", latestByCode(observations, ["9279-1"])),
+    buildBloodPressureRow(observations),
+    buildVitalRow("SpO2", latestByCode(observations, ["59408-5", "2708-6"])),
+    buildVitalRow("Height", latestByCode(observations, ["8302-2"])),
+    buildVitalRow("Weight", latestByCode(observations, ["29463-7"]))
+  ].filter(Boolean);
+
+  return rows.length ? rows : [{ test: "Vital Signs", result: "No vital signs recorded.", collected: "" }];
 }
 
 function formatDiagnosticReportLines(reports, categories, emptyText) {
@@ -332,7 +348,7 @@ export function buildConsultSections(payload) {
     {
       id: "patient-info",
       title: "Patient Information",
-      kind: "textarea",
+      kind: "readonly",
       text: [
         "Name: " + formatName(patient),
         "DOB: " + (patient.birthDate || "Not recorded"),
@@ -386,8 +402,9 @@ export function buildConsultSections(payload) {
     {
       id: "vital-signs",
       title: "Vital Signs",
-      kind: "textarea",
-      text: formatVitalsSection(observations)
+      kind: "table",
+      columns: ["Vital Sign", "Result", "Recorded"],
+      rows: buildVitalsRows(observations)
     },
     {
       id: "physical-exam",
@@ -398,8 +415,9 @@ export function buildConsultSections(payload) {
     {
       id: "laboratory",
       title: "Laboratory",
-      kind: "textarea",
-      text: formatLaboratorySection(patient, observations)
+      kind: "table",
+      columns: ["Test", "Result", "Collected"],
+      rows: buildLaboratoryRows(patient, observations)
     },
     {
       id: "imaging",
@@ -465,6 +483,17 @@ export function serializeConsultNote(sections) {
         "Requesting Physician: " + String(sec.requestingPhysician || "").trim(),
         "Reason for Consult: " + String(sec.reasonForConsult || "").trim()
       ].join("\n");
+    }
+    if (sec && sec.kind === "table") {
+      var rows = Array.isArray(sec.rows) ? sec.rows : [];
+      var lines = rows.map(function (r) {
+        var test = String((r && r.test) || "").trim();
+        var result = String((r && r.result) || "").trim();
+        var collected = String((r && r.collected) || "").trim();
+        if (!test && !result) return "";
+        return "- " + test + ": " + result + (collected ? " (" + collected + ")" : "");
+      }).filter(Boolean);
+      return title + "\n" + lines.join("\n");
     }
     var body = sec && sec.text != null ? String(sec.text).trim() : "";
     return title + "\n" + body;

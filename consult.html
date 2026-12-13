@@ -43,6 +43,17 @@
       <button id="consult-cancel" class="btn btn-secondary" type="button">Cancel</button>
       <button id="consult-save" class="btn btn-primary" type="button">Save Draft Note to EHR</button>
     </div>
+
+    <dialog id="consult-result-dialog" class="consult-dialog" aria-labelledby="consult-dialog-title">
+      <div class="consult-dialog-card">
+        <h2 id="consult-dialog-title" class="consult-dialog-title"></h2>
+        <p id="consult-dialog-message" class="consult-dialog-message"></p>
+        <p id="consult-dialog-id" class="consult-dialog-id" hidden></p>
+        <div class="consult-dialog-actions">
+          <button id="consult-dialog-close" class="btn btn-primary" type="button">Close</button>
+        </div>
+      </div>
+    </dialog>
   </main>
   <script type="module" src="js/consult.js"></script>
 </body>

@@ -54,6 +54,30 @@ function renderConsultSections(container, sections, onEdited) {
     var card = document.createElement("section");
     card.className = "card consult-section";
 
+    var record = {
+      id: sec.id,
+      kind: sec.kind,
+      userEdited: false
+    };
+
+    if (sec.kind === "readonly") {
+      var roHeading = document.createElement("h2");
+      roHeading.className = "consult-readonly-heading";
+      roHeading.textContent = sec.title;
+      card.appendChild(roHeading);
+
+      var roBody = document.createElement("div");
+      roBody.className = "consult-readonly";
+      roBody.textContent = sec.text || "";
+      card.appendChild(roBody);
+
+      record.readonlyTitle = sec.title;
+      record.readonlyText = sec.text || "";
+      container.appendChild(card);
+      sectionRecords.push(record);
+      return;
+    }
+
     var headingInput = document.createElement("input");
     headingInput.type = "text";
     headingInput.className = "consult-heading-input";
@@ -61,13 +85,7 @@ function renderConsultSections(container, sections, onEdited) {
     headingInput.setAttribute("aria-label", sec.title + " heading");
     headingInput.addEventListener("input", onEdited);
     card.appendChild(headingInput);
-
-    var record = {
-      id: sec.id,
-      kind: sec.kind,
-      headingInput: headingInput,
-      userEdited: false
-    };
+    record.headingInput = headingInput;
 
     if (sec.kind === "consult-request") {
       var grid = document.createElement("div");
@@ -111,6 +129,67 @@ function renderConsultSections(container, sections, onEdited) {
 
       record.requestingPhysicianInput = physInput;
       record.reasonForConsultInput = reasonInput;
+    } else if (sec.kind === "table") {
+      var tableWrap = document.createElement("div");
+      tableWrap.className = "consult-table-wrap";
+      var table = document.createElement("table");
+      table.className = "labs-table consult-labs-table";
+      var cols = Array.isArray(sec.columns) && sec.columns.length === 3
+        ? sec.columns
+        : ["Test", "Result", "Collected"];
+      var thead = document.createElement("thead");
+      var headRow = document.createElement("tr");
+      cols.forEach(function (colLabel) {
+        var th = document.createElement("th");
+        th.textContent = colLabel;
+        headRow.appendChild(th);
+      });
+      thead.appendChild(headRow);
+      table.appendChild(thead);
+
+      var tbody = document.createElement("tbody");
+      var rowInputs = [];
+      (sec.rows || []).forEach(function (r) {
+        var tr = document.createElement("tr");
+
+        var tdTest = document.createElement("td");
+        var testInput = document.createElement("input");
+        testInput.type = "text";
+        testInput.className = "consult-table-input consult-table-test";
+        testInput.value = r.test || "";
+        testInput.setAttribute("aria-label", "Lab test name");
+        testInput.addEventListener("input", onEdited);
+        tdTest.appendChild(testInput);
+
+        var tdRes = document.createElement("td");
+        var resInput = document.createElement("input");
+        resInput.type = "text";
+        resInput.className = "consult-table-input consult-table-result";
+        resInput.value = r.result || "";
+        resInput.setAttribute("aria-label", (r.test || "Lab") + " result");
+        resInput.addEventListener("input", onEdited);
+        tdRes.appendChild(resInput);
+
+        var tdCol = document.createElement("td");
+        var colInput = document.createElement("input");
+        colInput.type = "text";
+        colInput.className = "consult-table-input consult-table-collected";
+        colInput.value = r.collected || "";
+        colInput.setAttribute("aria-label", (r.test || "Lab") + " collected date");
+        colInput.addEventListener("input", onEdited);
+        tdCol.appendChild(colInput);
+
+        tr.appendChild(tdTest);
+        tr.appendChild(tdRes);
+        tr.appendChild(tdCol);
+        tbody.appendChild(tr);
+        rowInputs.push({ testInput: testInput, resInput: resInput, colInput: colInput });
+      });
+
+      table.appendChild(tbody);
+      tableWrap.appendChild(table);
+      card.appendChild(tableWrap);
+      record.rowInputs = rowInputs;
     } else {
       var ta = document.createElement("textarea");
       ta.className = "consult-textarea";
@@ -139,6 +218,14 @@ function renderConsultSections(container, sections, onEdited) {
 
 function collectCurrentSections(sectionRecords) {
   return sectionRecords.map(function (rec) {
+    if (rec.kind === "readonly") {
+      return {
+        id: rec.id,
+        kind: rec.kind,
+        title: rec.readonlyTitle,
+        text: rec.readonlyText
+      };
+    }
     if (rec.kind === "consult-request") {
       return {
         id: rec.id,
@@ -146,6 +233,20 @@ function collectCurrentSections(sectionRecords) {
         title: rec.headingInput.value,
         requestingPhysician: rec.requestingPhysicianInput.value,
         reasonForConsult: rec.reasonForConsultInput.value
+      };
+    }
+    if (rec.kind === "table") {
+      return {
+        id: rec.id,
+        kind: rec.kind,
+        title: rec.headingInput.value,
+        rows: rec.rowInputs.map(function (ri) {
+          return {
+            test: ri.testInput.value,
+            result: ri.resInput.value,
+            collected: ri.colInput.value
+          };
+        })
       };
     }
     return {
@@ -173,10 +274,54 @@ function collectCurrentSections(sectionRecords) {
   var saveBtn = document.getElementById("consult-save");
   var copyBtn = document.getElementById("consult-copy");
   var cancelBtn = document.getElementById("consult-cancel");
+  var dialog = document.getElementById("consult-result-dialog");
+  var dialogTitle = document.getElementById("consult-dialog-title");
+  var dialogMessage = document.getElementById("consult-dialog-message");
+  var dialogId = document.getElementById("consult-dialog-id");
+  var dialogCloseBtn = document.getElementById("consult-dialog-close");
   var isSaving = false;
+  var lastSaveSucceeded = false;
+
+  function openResultDialog(opts) {
+    lastSaveSucceeded = Boolean(opts.success);
+    dialog.className = "consult-dialog " + (opts.success ? "consult-dialog-success" : "consult-dialog-error");
+    dialogTitle.textContent = opts.title;
+    dialogMessage.textContent = opts.message;
+    if (opts.resourceId) {
+      dialogId.textContent = "Created FHIR Resource ID: " + opts.resourceId;
+      dialogId.hidden = false;
+    } else {
+      dialogId.textContent = "";
+      dialogId.hidden = true;
+    }
+    if (typeof dialog.showModal === "function") {
+      if (!dialog.open) dialog.showModal();
+    } else {
+      showStatus(opts.title + ": " + opts.message + (opts.resourceId ? " (" + opts.resourceId + ")" : ""), opts.success ? "success" : "error");
+    }
+  }
+
+  function handleDialogClose() {
+    if (dialog.open) dialog.close();
+    if (lastSaveSucceeded) {
+      window.close();
+      if (!window.closed) {
+        location.href = "./";
+      }
+    } else {
+      saveBtn.disabled = false;
+      saveBtn.textContent = "Save Draft Note to EHR";
+    }
+  }
+
+  dialogCloseBtn.addEventListener("click", handleDialogClose);
+  dialog.addEventListener("cancel", function (event) {
+    event.preventDefault();
+    handleDialogClose();
+  });
 
   function onEdited() {
-    if (!isSaving && saveBtn.disabled) {
+    if (!isSaving && !lastSaveSucceeded && saveBtn.disabled) {
       saveBtn.disabled = false;
       saveBtn.textContent = "Save Draft Note to EHR";
     }
@@ -292,19 +437,27 @@ function collectCurrentSections(sectionRecords) {
       });
 
       var created = await client.create(docRef);
-      var idNote = created && created.id ? " (DocumentReference/" + created.id + ")" : "";
-      showStatus("Draft consult note saved to EHR" + idNote + ".", "success");
+      var resourceId = created && created.id ? "DocumentReference/" + created.id : "(ID not returned by server)";
       saveBtn.textContent = "Saved to EHR";
       saveBtn.disabled = true;
+      openResultDialog({
+        success: true,
+        title: "Draft Consult Saved",
+        message: "Your draft infectious disease consult note was saved to the EHR.",
+        resourceId: resourceId
+      });
     } catch (error) {
       var msg = (error && error.message) || String(error);
       var status = error && (error.status || error.statusCode);
       if (status === 401 || status === 403 || /scope|unauthorized|forbidden/i.test(msg)) {
         msg += " Please sign out and sign back in to grant permission to save draft notes.";
       }
-      showStatus("Could not save draft note to EHR: " + msg, "error");
-      saveBtn.disabled = false;
       saveBtn.textContent = "Save Draft Note to EHR";
+      openResultDialog({
+        success: false,
+        title: "Failed to Save Draft Consult",
+        message: msg
+      });
     } finally {
       isSaving = false;
     }
