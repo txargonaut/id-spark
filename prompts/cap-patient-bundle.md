@@ -13,7 +13,7 @@ Generate a valid **FHIR R4 `Bundle`** JSON document (`"type": "transaction"`) re
 - **Patient**: 68-year-old male (Robert James Miller) from Boston, MA, with an active MRN.
 - **Care Team**:
   - Attending Physician: Dr. Elena Rostova
-  - Infectious Disease Consultant: `logged in user`
+  - Infectious Disease Consultant: Dr. Marcus Vance
   - Pulmonologist: Dr. Barry Nicolas
 
 ### Medical History, Allergies & Medications

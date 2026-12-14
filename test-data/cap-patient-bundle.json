@@ -87,7 +87,8 @@
       },
       "request": {
         "method": "POST",
-        "url": "Practitioner"
+        "url": "Practitioner",
+        "ifNoneExist": "identifier=http://hl7.org/fhir/sid/us-npi|1234567890"
       }
     },
     {
@@ -116,7 +117,8 @@
       },
       "request": {
         "method": "POST",
-        "url": "Practitioner"
+        "url": "Practitioner",
+        "ifNoneExist": "identifier=http://hl7.org/fhir/sid/us-npi|1987654321"
       }
     },
     {

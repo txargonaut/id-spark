@@ -4,12 +4,17 @@ set -euo pipefail
 FHIR_BASE="${1:-https://launch.smarthealthit.org/v/r4/fhir}"
 FHIR_BASE="${FHIR_BASE%/}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-BUNDLE_PATH="${SCRIPT_DIR}/cap-patient-bundle.json"
+BUNDLE_PATHS=(
+  "${SCRIPT_DIR}/cap-patient-bundle.json"
+  "${SCRIPT_DIR}/osteo-patient-bundle.json"
+)
 
-if [[ ! -f "$BUNDLE_PATH" ]]; then
-  echo "Bundle not found: $BUNDLE_PATH" >&2
-  exit 1
-fi
+for bundle_path in "${BUNDLE_PATHS[@]}"; do
+  if [[ ! -f "$bundle_path" ]]; then
+    echo "Bundle not found: $bundle_path" >&2
+    exit 1
+  fi
+done
 
 PYTHON_BIN=""
 for candidate in python3 python; do
@@ -28,7 +33,15 @@ SEARCH_FILE="$(mktemp)"
 RESPONSE_FILE="$(mktemp)"
 trap 'rm -f "$SEARCH_FILE" "$RESPONSE_FILE"' EXIT
 
-PATIENT_IDENT_JSON="$("$PYTHON_BIN" - "$BUNDLE_PATH" <<'PYEOF'
+upload_bundle() {
+  local bundle_path="$1"
+  local bundle_name
+  bundle_name="$(basename "$bundle_path")"
+
+  echo "=== Processing ${bundle_name} ==="
+
+  local patient_ident_json
+  patient_ident_json="$("$PYTHON_BIN" - "$bundle_path" <<'PYEOF'
 import json
 import sys
 import urllib.parse
@@ -52,26 +65,29 @@ for entry in bundle.get("entry", []):
 sys.exit(1)
 PYEOF
 )" || {
-  echo "Could not find a Patient identifier in $BUNDLE_PATH" >&2
-  exit 1
-}
+    echo "Could not find a Patient identifier in $bundle_path" >&2
+    return 1
+  }
 
-PATIENT_IDENT_QUERY="$("$PYTHON_BIN" -c 'import json,sys; print(json.loads(sys.argv[1])["query"])' "$PATIENT_IDENT_JSON")"
-PATIENT_IDENT_SYSTEM="$("$PYTHON_BIN" -c 'import json,sys; print(json.loads(sys.argv[1])["system"])' "$PATIENT_IDENT_JSON")"
-PATIENT_IDENT_VALUE="$("$PYTHON_BIN" -c 'import json,sys; print(json.loads(sys.argv[1])["value"])' "$PATIENT_IDENT_JSON")"
+  local patient_ident_query patient_ident_system patient_ident_value
+  patient_ident_query="$("$PYTHON_BIN" -c 'import json,sys; print(json.loads(sys.argv[1])["query"])' "$patient_ident_json")"
+  patient_ident_system="$("$PYTHON_BIN" -c 'import json,sys; print(json.loads(sys.argv[1])["system"])' "$patient_ident_json")"
+  patient_ident_value="$("$PYTHON_BIN" -c 'import json,sys; print(json.loads(sys.argv[1])["value"])' "$patient_ident_json")"
 
-echo "Checking if patient already exists on ${FHIR_BASE} ..."
-SEARCH_HTTP_CODE="$(curl -sS -o "$SEARCH_FILE" -w "%{http_code}" \
-  -H "Accept: application/fhir+json" \
-  "${FHIR_BASE}/Patient?identifier=${PATIENT_IDENT_QUERY}")"
+  echo "Checking if patient (${patient_ident_value}) already exists on ${FHIR_BASE} ..."
+  local search_http_code
+  search_http_code="$(curl -sS -o "$SEARCH_FILE" -w "%{http_code}" \
+    -H "Accept: application/fhir+json" \
+    "${FHIR_BASE}/Patient?identifier=${patient_ident_query}")"
 
-if [[ "$SEARCH_HTTP_CODE" -lt 200 || "$SEARCH_HTTP_CODE" -ge 300 ]]; then
-  echo "Patient lookup failed with HTTP ${SEARCH_HTTP_CODE}:" >&2
-  cat "$SEARCH_FILE" >&2
-  exit 1
-fi
+  if [[ "$search_http_code" -lt 200 || "$search_http_code" -ge 300 ]]; then
+    echo "Patient lookup failed with HTTP ${search_http_code}:" >&2
+    cat "$SEARCH_FILE" >&2
+    return 1
+  fi
 
-EXISTING_PATIENT_ID="$("$PYTHON_BIN" - "$SEARCH_FILE" "$PATIENT_IDENT_SYSTEM" "$PATIENT_IDENT_VALUE" <<'PYEOF'
+  local existing_patient_id
+  existing_patient_id="$("$PYTHON_BIN" - "$SEARCH_FILE" "$patient_ident_system" "$patient_ident_value" <<'PYEOF'
 import json
 import sys
 
@@ -92,28 +108,29 @@ for entry in data.get("entry", []):
 PYEOF
 )"
 
-if [[ -n "$EXISTING_PATIENT_ID" ]]; then
-  echo "Patient already exists on ${FHIR_BASE} (ID: ${EXISTING_PATIENT_ID}). Skipping upload."
-  if [[ "$EXISTING_PATIENT_ID" != "unknown" ]]; then
-    echo "Patient URL: ${FHIR_BASE}/Patient/${EXISTING_PATIENT_ID}"
+  if [[ -n "$existing_patient_id" ]]; then
+    echo "Patient already exists on ${FHIR_BASE} (ID: ${existing_patient_id}). Skipping upload."
+    if [[ "$existing_patient_id" != "unknown" ]]; then
+      echo "Patient URL: ${FHIR_BASE}/Patient/${existing_patient_id}"
+    fi
+    return 0
   fi
-  exit 0
-fi
 
-echo "Posting transaction Bundle to ${FHIR_BASE} ..."
-HTTP_CODE="$(curl -sS -o "$RESPONSE_FILE" -w "%{http_code}" \
-  -X POST "${FHIR_BASE}" \
-  -H "Content-Type: application/fhir+json" \
-  -H "Accept: application/fhir+json" \
-  --data-binary "@${BUNDLE_PATH}")"
+  echo "Posting transaction Bundle ${bundle_name} to ${FHIR_BASE} ..."
+  local http_code
+  http_code="$(curl -sS -o "$RESPONSE_FILE" -w "%{http_code}" \
+    -X POST "${FHIR_BASE}" \
+    -H "Content-Type: application/fhir+json" \
+    -H "Accept: application/fhir+json" \
+    --data-binary "@${bundle_path}")"
 
-if [[ "$HTTP_CODE" -lt 200 || "$HTTP_CODE" -ge 300 ]]; then
-  echo "Upload failed with HTTP ${HTTP_CODE}:" >&2
-  cat "$RESPONSE_FILE" >&2
-  exit 1
-fi
+  if [[ "$http_code" -lt 200 || "$http_code" -ge 300 ]]; then
+    echo "Upload failed with HTTP ${http_code}:" >&2
+    cat "$RESPONSE_FILE" >&2
+    return 1
+  fi
 
-"$PYTHON_BIN" - "$RESPONSE_FILE" "$FHIR_BASE" <<'PYEOF'
+  "$PYTHON_BIN" - "$RESPONSE_FILE" "$FHIR_BASE" <<'PYEOF'
 import json
 import sys
 
@@ -131,3 +148,8 @@ for entry in entries:
         print(f"Patient URL: {fhir_base}/Patient/{patient_id}")
         break
 PYEOF
+}
+
+for bundle_path in "${BUNDLE_PATHS[@]}"; do
+  upload_bundle "$bundle_path"
+done
