@@ -28,8 +28,10 @@
         <img src="images/logo.png" alt="ID Spark — A SMART on FHIR App" class="app-logo">
       </header>
       <h1>Start an Infectious Disease Consult</h1>
-      <p>Sign in as a provider and choose patient <b>Robert James Miller</b>. This app starts an infectious disease
-        consult from the sandbox FHIR resources using Google Gemini.</p>
+      <p>Sign in as a provider and choose any test patient. This app starts a draft infectious disease
+        consult from the <a href="https://launch.smarthealthit.org" target="_blank"
+          rel="noopener noreferrer">smarthealthit.org</a> FHIR sandbox using Google Gemini.</p>
+      <p>This is a demo environment, and all clinical data is synthetic.</p>
       <div class="auth-actions">
         <a href="./launch.html" class="btn btn-primary">Sign in</a>
       </div>
@@ -115,12 +117,16 @@
 
         <section class="card clinicallist-card" aria-label="Problem list and medication list">
           <div class="card-tabs" role="tablist" aria-label="Problem and medication lists">
-            <button id="tab-problem-list" class="card-tab" type="button" role="tab" aria-selected="true" aria-controls="problem-list">Problem List</button>
-            <button id="tab-medication-list" class="card-tab" type="button" role="tab" aria-selected="false" aria-controls="medications">Medication List</button>
+            <button id="tab-problem-list" class="card-tab" type="button" role="tab" aria-selected="true"
+              aria-controls="problem-list">Problem List</button>
+            <button id="tab-medication-list" class="card-tab" type="button" role="tab" aria-selected="false"
+              aria-controls="medications">Medication List</button>
           </div>
           <div class="clinicallist-scroll-wrap">
-            <div id="problem-list" class="report-list clinicallist-scroll-fill" role="tabpanel" aria-labelledby="tab-problem-list"></div>
-            <div id="medications" class="report-list clinicallist-scroll-fill" role="tabpanel" aria-labelledby="tab-medication-list" hidden></div>
+            <div id="problem-list" class="report-list clinicallist-scroll-fill" role="tabpanel"
+              aria-labelledby="tab-problem-list"></div>
+            <div id="medications" class="report-list clinicallist-scroll-fill" role="tabpanel"
+              aria-labelledby="tab-medication-list" hidden></div>
           </div>
         </section>
       </div>
@@ -134,9 +140,11 @@
           </div>
         </div>
         <div id="notes-tabs-wrap" class="notes-tabs-wrap" hidden>
-          <button id="notes-tabs-prev" class="notes-tabs-nav" type="button" aria-label="Scroll earlier days" hidden>&lsaquo;</button>
+          <button id="notes-tabs-prev" class="notes-tabs-nav" type="button" aria-label="Scroll earlier days"
+            hidden>&lsaquo;</button>
           <div id="notes-tabs" class="notes-tabs" role="tablist" aria-label="Hospitalization days"></div>
-          <button id="notes-tabs-next" class="notes-tabs-nav" type="button" aria-label="Scroll later days" hidden>&rsaquo;</button>
+          <button id="notes-tabs-next" class="notes-tabs-nav" type="button" aria-label="Scroll later days"
+            hidden>&rsaquo;</button>
         </div>
         <div id="notes-panel" class="notes-panel" role="tabpanel">
           <p class="muted">No clinical notes recorded.</p>
