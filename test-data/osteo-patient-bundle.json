@@ -584,7 +584,7 @@
           "coding": [
             {
               "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
-              "code": "1652673",
+              "code": "1604540",
               "display": "Insulin glargine 300 UNT/ML Pen Injector"
             }
           ],

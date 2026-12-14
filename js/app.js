@@ -233,7 +233,7 @@ function showSummary(data) {
   renderClinicalNotes(data.documents, data.encounters);
   renderFeverCurve(data.results);
   renderWbcCurve(data.results);
-  renderLatestLabs(data.results);
+  renderLatestLabs(data.results, data.reports);
   renderImaging(data.reports);
   renderMicrobiology(data.reports, data.results);
   renderPathology(data.reports);

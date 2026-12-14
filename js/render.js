@@ -872,13 +872,54 @@ export function renderWbcCurve(observations) {
   holder.appendChild(legend);
 }
 
-export function renderLatestLabs(observations) {
+function collectMicrobiologyObservationRefs(reports) {
+  var refs = {};
+  var ids = {};
+  (reports || []).forEach(function (r) {
+    if (!hasCategory(r, "MB")) return;
+    (r.result || []).forEach(function (item) {
+      if (!item || !item.reference) return;
+      var ref = String(item.reference).trim();
+      if (!ref) return;
+      refs[ref] = true;
+      var match = ref.match(/(?:^|\/)Observation\/([^/?#]+)$/);
+      if (match) {
+        ids[match[1]] = true;
+      } else if (ref.indexOf("urn:uuid:") === 0) {
+        ids[ref.slice(9)] = true;
+      } else if (ref.indexOf("/") === -1) {
+        ids[ref] = true;
+      }
+    });
+  });
+  return { refs: refs, ids: ids };
+}
+
+function isReferencedObservation(obs, refLookup) {
+  if (!obs || !obs.id) return false;
+  var id = String(obs.id).trim();
+  if (!id) return false;
+  return Boolean(
+    refLookup.ids[id] ||
+    refLookup.refs[id] ||
+    refLookup.refs["Observation/" + id] ||
+    refLookup.refs["urn:uuid:" + id]
+  );
+}
+
+export function renderLatestLabs(observations, reports) {
   var tbody = document.getElementById("labs-body");
   tbody.textContent = "";
 
-  // Filter to laboratory observations excluding microbiology culture observations (600-7, 6460-0).
-  var labs = observations.filter(function (o) {
-    return hasCategory(o, "laboratory") && !hasLoinc(o, "600-7") && !hasLoinc(o, "6460-0");
+  var mbObsRefs = collectMicrobiologyObservationRefs(reports);
+
+  // Filter to laboratory observations excluding microbiology observations (referenced by
+  // DiagnosticReport(MB) or known culture LOINCs 600-7, 6460-0).
+  var labs = (observations || []).filter(function (o) {
+    return hasCategory(o, "laboratory") &&
+      !isReferencedObservation(o, mbObsRefs) &&
+      !hasLoinc(o, "600-7") &&
+      !hasLoinc(o, "6460-0");
   });
 
   var latestByTest = {};
