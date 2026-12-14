@@ -620,6 +620,138 @@ button {
   margin: 0.4rem 0 0;
 }
 
+.antibiotics-label,
+.antibiotics-bar {
+  cursor: pointer;
+  outline: none;
+}
+
+.antibiotics-label:hover,
+.antibiotics-label:focus-visible {
+  fill: var(--accent);
+}
+
+.antibiotics-bar rect {
+  transition: filter 0.12s ease, stroke-width 0.12s ease;
+}
+
+.antibiotics-bar:hover rect,
+.antibiotics-bar:focus-visible rect {
+  filter: brightness(1.08);
+  stroke: #1b2430;
+  stroke-width: 1.25;
+}
+
+.antibiotics-hovercard {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+  max-width: 310px;
+  min-width: 210px;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.6rem 0.75rem;
+  box-shadow: 0 10px 25px rgba(16, 24, 40, 0.14), 0 2px 6px rgba(16, 24, 40, 0.06);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.antibiotics-hovercard-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.antibiotics-hovercard-title {
+  font-weight: 700;
+  font-size: 0.84rem;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.antibiotics-hovercard-badge {
+  flex-shrink: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+}
+
+.antibiotics-hovercard-badge--ongoing {
+  background: #eff6ff;
+  color: var(--accent);
+  border: 1px solid #bfdbfe;
+}
+
+.antibiotics-hovercard-badge--completed {
+  background: #fff7ed;
+  color: #c2410c;
+  border: 1px solid #fed7aa;
+}
+
+.antibiotics-hovercard-badge--neutral {
+  background: #f1f5f9;
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+
+.antibiotics-hovercard-sub {
+  font-size: 0.76rem;
+  color: var(--muted);
+  margin-bottom: 0.4rem;
+  word-break: break-word;
+}
+
+.antibiotics-hovercard-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 0.65rem;
+  margin: 0;
+}
+
+.antibiotics-hovercard-grid dt {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.antibiotics-hovercard-grid dd {
+  margin: 0;
+  color: var(--text);
+}
+
+.antibiotics-hovercard-courses {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0.35rem 0 0;
+  border-top: 1px solid #edf1f5;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.antibiotics-hovercard-course {
+  font-size: 0.76rem;
+  color: var(--text);
+}
+
+.antibiotics-hovercard-course-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+
+.antibiotics-hovercard-course-dose {
+  color: var(--muted);
+}
+
 /* Labs table & Problem/Medication list card */
 .labs-card,
 .clinicallist-card {

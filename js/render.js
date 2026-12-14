@@ -1187,7 +1187,168 @@ function resolveOngoingEndTime(medications, context, minStartT) {
   return Math.max(Date.now(), latestClinicalT, minStartT + 86400000);
 }
 
+var activeHovercard = null;
+var activeHoverAnchor = null;
+
+function getAntibioticsHovercard() {
+  if (!activeHovercard) {
+    activeHovercard = document.createElement("div");
+    activeHovercard.className = "antibiotics-hovercard";
+    activeHovercard.setAttribute("role", "tooltip");
+    activeHovercard.hidden = true;
+    document.body.appendChild(activeHovercard);
+    window.addEventListener("scroll", hideAntibioticsHovercard, true);
+  }
+  return activeHovercard;
+}
+
+function hideAntibioticsHovercard() {
+  if (!activeHovercard) return;
+  activeHovercard.hidden = true;
+  activeHoverAnchor = null;
+}
+
+function positionAntibioticsHovercard(card, anchorEl) {
+  var anchorRect = anchorEl.getBoundingClientRect();
+  var cardRect = card.getBoundingClientRect();
+  var gap = 8;
+  var margin = 8;
+
+  var top = anchorRect.top - cardRect.height - gap;
+  if (top < margin) {
+    top = anchorRect.bottom + gap;
+  }
+  if (top + cardRect.height > window.innerHeight - margin) {
+    top = Math.max(margin, window.innerHeight - cardRect.height - margin);
+  }
+
+  var left = anchorRect.left + anchorRect.width / 2 - cardRect.width / 2;
+  left = Math.max(margin, Math.min(left, window.innerWidth - cardRect.width - margin));
+
+  card.style.top = Math.round(top) + "px";
+  card.style.left = Math.round(left) + "px";
+}
+
+function showAntibioticsHovercard(anchorEl, buildContent) {
+  var card = getAntibioticsHovercard();
+  card.textContent = "";
+  buildContent(card);
+  card.hidden = false;
+  activeHoverAnchor = anchorEl;
+  positionAntibioticsHovercard(card, anchorEl);
+}
+
+function attachHovercard(el, buildContent) {
+  el.setAttribute("tabindex", "0");
+  el.addEventListener("mouseenter", function () {
+    showAntibioticsHovercard(el, buildContent);
+  });
+  el.addEventListener("mouseleave", function () {
+    if (activeHoverAnchor === el) hideAntibioticsHovercard();
+  });
+  el.addEventListener("focus", function () {
+    showAntibioticsHovercard(el, buildContent);
+  });
+  el.addEventListener("blur", function () {
+    if (activeHoverAnchor === el) hideAntibioticsHovercard();
+  });
+  el.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") hideAntibioticsHovercard();
+  });
+}
+
+function createHovercardHeader(titleText, badgeText, badgeVariant) {
+  var header = document.createElement("div");
+  header.className = "antibiotics-hovercard-header";
+
+  var title = document.createElement("div");
+  title.className = "antibiotics-hovercard-title";
+  title.textContent = titleText;
+  header.appendChild(title);
+
+  if (badgeText) {
+    var badge = document.createElement("span");
+    badge.className = "antibiotics-hovercard-badge antibiotics-hovercard-badge--" + badgeVariant;
+    badge.textContent = badgeText;
+    header.appendChild(badge);
+  }
+  return header;
+}
+
+function buildDrugHovercard(card, row) {
+  var count = row.intervals.length;
+  var hasOngoing = row.intervals.some(function (iv) { return iv.ongoing; });
+  var badgeText = count > 1 ? count + " courses" : (hasOngoing ? "Ongoing" : "Completed");
+  var badgeVariant = count > 1 ? "neutral" : (hasOngoing ? "ongoing" : "completed");
+  card.appendChild(createHovercardHeader(row.label, badgeText, badgeVariant));
+
+  if (row.fullNames.length && (row.fullNames.length > 1 || row.fullNames[0] !== row.label)) {
+    var sub = document.createElement("div");
+    sub.className = "antibiotics-hovercard-sub";
+    sub.textContent = row.fullNames.join("; ");
+    card.appendChild(sub);
+  }
+
+  var list = document.createElement("ul");
+  list.className = "antibiotics-hovercard-courses";
+  row.intervals.forEach(function (iv) {
+    var days = Math.max(1, Math.ceil((iv.endT - iv.startT) / 86400000));
+    var li = document.createElement("li");
+    li.className = "antibiotics-hovercard-course";
+
+    var top = document.createElement("div");
+    top.className = "antibiotics-hovercard-course-top";
+    var range = document.createElement("span");
+    range.textContent = formatAxisDate(iv.startT) + " → " + (iv.ongoing ? "Ongoing" : formatAxisDate(iv.endT));
+    var dur = document.createElement("span");
+    dur.textContent = days + "d";
+    top.appendChild(range);
+    top.appendChild(dur);
+    li.appendChild(top);
+
+    if (iv.dose) {
+      var dose = document.createElement("div");
+      dose.className = "antibiotics-hovercard-course-dose";
+      dose.textContent = iv.dose;
+      li.appendChild(dose);
+    }
+    list.appendChild(li);
+  });
+  card.appendChild(list);
+}
+
+function buildBarHovercard(card, iv, days) {
+  card.appendChild(
+    createHovercardHeader(
+      iv.fullName,
+      iv.ongoing ? "Ongoing" : "Completed",
+      iv.ongoing ? "ongoing" : "completed"
+    )
+  );
+
+  var grid = document.createElement("dl");
+  grid.className = "antibiotics-hovercard-grid";
+  var rows = [
+    ["Start", formatDateTime(iv.startRaw)],
+    ["Stop", iv.ongoing ? "Ongoing" : formatDateTime(iv.endRaw)],
+    ["Duration", days + " day" + (days === 1 ? "" : "s")]
+  ];
+  if (iv.dose) rows.push(["Dose", iv.dose]);
+  if (iv.status) rows.push(["Status", iv.status]);
+
+  rows.forEach(function (pair) {
+    var dt = document.createElement("dt");
+    dt.textContent = pair[0];
+    var dd = document.createElement("dd");
+    dd.textContent = pair[1];
+    grid.appendChild(dt);
+    grid.appendChild(dd);
+  });
+  card.appendChild(grid);
+}
+
 function renderAntibioticTimeline(container, antibiotics, context) {
+  hideAntibioticsHovercard();
   container.textContent = "";
   if (!antibiotics.length) {
     var empty = document.createElement("p");
@@ -1370,16 +1531,18 @@ function renderAntibioticTimeline(container, antibiotics, context) {
     var cy = pad.top + rowIdx * rowH + rowH / 2;
 
     var yLabel = document.createElementNS(svgNS, "text");
+    yLabel.setAttribute("class", "antibiotics-label");
     yLabel.setAttribute("x", pad.left - 8);
     yLabel.setAttribute("y", (cy + 3.5).toFixed(1));
     yLabel.setAttribute("text-anchor", "end");
     yLabel.setAttribute("font-size", "11");
     yLabel.setAttribute("font-weight", "600");
     yLabel.setAttribute("fill", "#1b2430");
+    yLabel.setAttribute("aria-label", row.fullNames.join("; "));
     yLabel.textContent = row.label;
-    var yTip = document.createElementNS(svgNS, "title");
-    yTip.textContent = row.fullNames.join("; ");
-    yLabel.appendChild(yTip);
+    attachHovercard(yLabel, function (card) {
+      buildDrugHovercard(card, row);
+    });
     svg.appendChild(yLabel);
 
     row.intervals.forEach(function (iv) {
@@ -1391,6 +1554,7 @@ function renderAntibioticTimeline(container, antibiotics, context) {
       }
 
       var grp = document.createElementNS(svgNS, "g");
+      grp.setAttribute("class", "antibiotics-bar");
 
       var rect = document.createElementNS(svgNS, "rect");
       rect.setAttribute("x", x1.toFixed(1));
@@ -1437,9 +1601,10 @@ function renderAntibioticTimeline(container, antibiotics, context) {
       ];
       if (iv.dose) tipParts.push(iv.dose);
       if (iv.status) tipParts.push("Status: " + iv.status);
-      var tip = document.createElementNS(svgNS, "title");
-      tip.textContent = tipParts.join("\n");
-      grp.appendChild(tip);
+      grp.setAttribute("aria-label", tipParts.join(", "));
+      attachHovercard(grp, function (card) {
+        buildBarHovercard(card, iv, days);
+      });
 
       svg.appendChild(grp);
     });
