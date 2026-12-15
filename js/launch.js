@@ -3,7 +3,8 @@
   var PRACTITIONER_NPI = "http://hl7.org/fhir/sid/us-npi|1987654321";
   var PATIENT_MRNS = [
     "http://hospital.smarthealthit.org/mrn|MRN-CAP-2026-0412",
-    "http://hospital.smarthealthit.org/mrn|MRN-OSTEO-2026-0303"
+    "http://hospital.smarthealthit.org/mrn|MRN-OSTEO-2026-0303",
+    "http://hospital.smarthealthit.org/mrn|MRN-HIV-2026-0719"
   ];
 
   function findResourceId(searchUrl, resourceType) {

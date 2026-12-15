@@ -7,6 +7,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUNDLE_PATHS=(
   "${SCRIPT_DIR}/cap-patient-bundle.json"
   "${SCRIPT_DIR}/osteo-patient-bundle.json"
+  "${SCRIPT_DIR}/hiv-patient-bundle.json"
 )
 
 for bundle_path in "${BUNDLE_PATHS[@]}"; do
