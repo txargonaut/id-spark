@@ -538,6 +538,16 @@ button {
   color: var(--teal);
 }
 
+.note-badge-procedure {
+  background: #f3e8ff;
+  color: #6b21a8;
+}
+
+.note-badge-discharge {
+  background: #fef3c7;
+  color: #b45309;
+}
+
 .note-title {
   font-weight: 600;
   color: var(--text);

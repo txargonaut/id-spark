@@ -541,10 +541,10 @@ function classifyNote(note) {
     return { label: "Progress Note", cls: "" };
   }
   if (code === "18842-5" || text.indexOf("discharge") !== -1) {
-    return { label: "Discharge", cls: "" };
+    return { label: "Discharge", cls: "note-badge-discharge" };
   }
   if (code === "28570-0" || text.indexOf("procedure") !== -1) {
-    return { label: "Procedure Note", cls: "" };
+    return { label: "Procedure Note", cls: "note-badge-procedure" };
   }
   return null;
 }
