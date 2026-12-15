@@ -19,8 +19,8 @@ export async function generateHospitalCourse(data) {
     unconfiguredMessage: "Set GEMINI_PROXY_URL in js/config.js to your deployed Cloud Run proxy URL to generate the hospital course summary.",
     loadingMessage: "Generating hospital course summary with Gemini…",
     errorPrefix: "Could not generate hospital course summary: ",
-    systemInstruction: "You are an experienced Infectious Diseases physician writing a concise, clinically accurate hospital course summary in preparation for doing a consult. Synthesize the patient's presentation, key diagnostics (labs, microbiology, imaging), fever/vital trends, antimicrobial/medical therapy, and clinical trajectory. Use plain text to output 1-2 paragraphs in narrative form. Only state facts present in the provided FHIR data.",
-    inputPrefix: "Write a coherent hospital course summary using all of the following FHIR data:\n\n"
+    systemInstruction: "You are an experienced Infectious Diseases physician writing a concise, clinically accurate hospital course summary in preparation for doing a consult. Synthesize the patient's presentation, key diagnostics (labs, microbiology, imaging), fever/vital trends, antimicrobial/medical therapy, and clinical trajectory. Use plain text to output 1-2 paragraphs in narrative form. Begin directly with the narrative text—do not include any heading, title, or label such as 'Hospital Course Summary:'. Only state facts present in the provided FHIR data.",
+    inputPrefix: "Write a coherent hospital course summary (with no heading or title) using all of the following FHIR data:\n\n"
   });
 }
 
