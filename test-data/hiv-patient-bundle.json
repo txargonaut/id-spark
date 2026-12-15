@@ -1222,7 +1222,7 @@
           "coding": [
             {
               "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
-              "code": "1790677",
+              "code": "1721315",
               "display": "Fluconazole 200 MG Injection"
             }
           ],
@@ -1240,7 +1240,7 @@
         },
         "dosageInstruction": [
           {
-            "text": "Infuse 200 mg intravenously once daily (after 400 mg loading dose) for empiric esophageal candidiasis; discontinued on Hospital Day 6 and escalated to liposomal amphotericin B for disseminated histoplasmosis",
+            "text": "Infuse 200 mg intravenously once daily (after 400 mg loading dose) for empiric esophageal candidiasis",
             "timing": {
               "repeat": {
                 "boundsPeriod": {
@@ -1279,7 +1279,7 @@
           "coding": [
             {
               "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
-              "code": "1664514",
+              "code": "403920",
               "display": "Daptomycin 500 MG Injection"
             }
           ],
@@ -1393,7 +1393,7 @@
           "coding": [
             {
               "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
-              "code": "1665079",
+              "code": "310442",
               "display": "Ganciclovir 500 MG Injection"
             }
           ],
@@ -1449,7 +1449,7 @@
           "coding": [
             {
               "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
-              "code": "238014",
+              "code": "967385",
               "display": "Amphotericin B liposomal 50 MG Injection"
             }
           ],
@@ -1467,7 +1467,7 @@
         },
         "dosageInstruction": [
           {
-            "text": "Infuse 150 mg (3 mg/kg) intravenously once daily over 2 hours for severe disseminated histoplasmosis with colonic involvement",
+            "text": "Infuse 150 mg (3 mg/kg) intravenously once daily over 2 hours",
             "timing": {
               "repeat": {
                 "boundsPeriod": {
@@ -12248,7 +12248,7 @@
             "reference": "urn:uuid:674febfa-c271-5888-ac99-28f5c048c334"
           }
         ],
-        "conclusion": "PRELIMINARY: AFB blood culture positive for acid-fast bacilli at 96 hours. Organism identification (DNA probe / MALDI-TOF) pending; disseminated Mycobacterium avium complex (MAC) strongly suspected."
+        "conclusion": "PRELIMINARY: AFB blood culture positive for acid-fast bacilli at 96 hours. Organism identification (DNA probe / MALDI-TOF) pending."
       },
       "request": {
         "method": "POST",
@@ -12435,7 +12435,7 @@
         },
         "effectiveDateTime": "2026-12-11T12:00:00-06:00",
         "issued": "2026-12-13T09:45:00-06:00",
-        "conclusion": "Dense lymphohistiocytic infiltrate expanding the lamina propria and submucosa with macrophages packed with numerous small (2-4 um) round-to-oval intracellular yeast forms, consistent with Histoplasma capsulatum.",
+        "conclusion": "Dense lymphohistiocytic infiltrate expanding the lamina propria and submucosa with macrophages packed with numerous small (2-4 um) round-to-oval intracellular yeast forms.",
         "presentedForm": [
           {
             "contentType": "text/plain",

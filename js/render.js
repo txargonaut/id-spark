@@ -543,6 +543,9 @@ function classifyNote(note) {
   if (code === "18842-5" || text.indexOf("discharge") !== -1) {
     return { label: "Discharge", cls: "" };
   }
+  if (code === "28570-0" || text.indexOf("procedure") !== -1) {
+    return { label: "Procedure Note", cls: "" };
+  }
   return null;
 }
 
@@ -1091,7 +1094,11 @@ function renderMedicationList(container, list, emptyText, fallbackName) {
 
 export function renderMedications(medications) {
   var container = document.getElementById("medications");
-  renderMedicationList(container, medications || [], "No medications recorded.", "Medication");
+  if (!container) return;
+  var active = (medications || []).filter(function (m) {
+    return ((m && m.status) || "").toLowerCase() === "active";
+  });
+  renderMedicationList(container, active, "No active medications recorded.", "Medication");
 }
 
 export async function renderAntibiotics(medications, context) {
@@ -1144,14 +1151,67 @@ export function extractBoundsPeriods(med) {
 
 function shortAntibioticName(fullName) {
   var cleaned = String(fullName || "Antibiotic")
-    .replace(/\s+\d+(?:\.\d+)?\s*(?:mg|g|mcg|ug|ml|units?|iu|%)\b.*/i, "")
+    .replace(/\s+\d+(?:\.\d+)?\s*(?:mg|g|mcg|ug|ml|units?|iu|%|tab(?:let)?s?|cap(?:sule)?s?)\b.*/i, "")
     .replace(/\s+\d+(?:\.\d+)?\s*\/\s*\d+.*/i, "")
+    .replace(/\s*\([^)]*(?:\)|$)/g, "")
     .trim();
-  if (!cleaned) cleaned = String(fullName || "Antibiotic").trim();
-  if (cleaned.length > 18) {
-    return cleaned.slice(0, 17).trimEnd() + "…";
+  return cleaned || String(fullName || "Antibiotic").trim();
+}
+
+function wrapAntibioticLabel(label) {
+  var text = String(label || "").trim();
+  if (text.length <= 15) return [text];
+
+  var best = null;
+  for (var i = 1; i < text.length - 1; i++) {
+    var ch = text.charAt(i);
+    if (ch !== " " && ch !== "-" && ch !== "/") continue;
+    var left = (ch === " " ? text.slice(0, i) : text.slice(0, i + 1)).trim();
+    var right = text.slice(i + 1).trim();
+    if (!left || !right) continue;
+    var score = Math.max(left.length, right.length) * 100 + Math.abs(left.length - right.length);
+    if (!best || score < best.score) {
+      best = { lines: [left, right], score: score };
+    }
   }
-  return cleaned;
+
+  if (best && Math.max(best.lines[0].length, best.lines[1].length) < text.length) {
+    return best.lines;
+  }
+  return [text];
+}
+
+function fitAntibioticLabel(yLabel, maxWidth) {
+  if (typeof yLabel.getComputedTextLength !== "function") return;
+  function measureMaxWidth() {
+    if (!yLabel.children || !yLabel.children.length) {
+      return yLabel.getComputedTextLength();
+    }
+    var maxW = 0;
+    for (var i = 0; i < yLabel.children.length; i++) {
+      var child = yLabel.children[i];
+      if (typeof child.getComputedTextLength === "function") {
+        maxW = Math.max(maxW, child.getComputedTextLength());
+      }
+    }
+    return maxW;
+  }
+
+  var sizes = [11, 10, 9.2, 8.5];
+  for (var s = 0; s < sizes.length; s++) {
+    yLabel.setAttribute("font-size", String(sizes[s]));
+    if (measureMaxWidth() <= maxWidth) return;
+  }
+
+  var targets = (yLabel.children && yLabel.children.length) ? Array.prototype.slice.call(yLabel.children) : [yLabel];
+  targets.forEach(function (el) {
+    if (typeof el.getComputedTextLength !== "function") return;
+    var txt = el.textContent || "";
+    while (txt.length > 1 && el.getComputedTextLength() > maxWidth) {
+      txt = txt.slice(0, -1).trimEnd();
+      el.textContent = txt + "…";
+    }
+  });
 }
 
 function resolveOngoingEndTime(medications, context, minStartT) {
@@ -1347,6 +1407,99 @@ function buildBarHovercard(card, iv, days) {
   card.appendChild(grid);
 }
 
+function isHomeOrPreAdmissionMedication(med, encounter) {
+  if (!med) return false;
+  var cats = Array.isArray(med.category) ? med.category : [];
+  var isCommunity = cats.some(function (cat) {
+    var txt = (codeText(cat) || "").toLowerCase();
+    var codes = Array.isArray(cat && cat.coding) ? cat.coding : [];
+    return txt === "community" || txt === "outpatient" ||
+      codes.some(function (c) {
+        var code = ((c && c.code) || "").toLowerCase();
+        return code === "community" || code === "outpatient";
+      });
+  });
+
+  var encStartT = encounter && encounter.period && encounter.period.start
+    ? dateValue(encounter.period.start)
+    : 0;
+  var periods = extractBoundsPeriods(med);
+  var earliestStartT = periods.reduce(function (minT, p) {
+    var t = dateValue(p.startRaw);
+    return t > 0 && t < minT ? t : minT;
+  }, Infinity);
+
+  if (isCommunity) {
+    if (encStartT > 0 && earliestStartT >= encStartT && earliestStartT < Infinity) {
+      return false;
+    }
+    return true;
+  }
+
+  return encStartT > 0 && earliestStartT < encStartT;
+}
+
+function renderHomeAntimicrobials(container, homeMeds, ongoingEndT) {
+  if (!homeMeds || !homeMeds.length) return;
+
+  var section = document.createElement("div");
+  section.className = "antibiotics-home-section";
+
+  var title = document.createElement("div");
+  title.className = "antibiotics-home-title";
+  title.textContent = "Home / Pre-admission";
+  section.appendChild(title);
+
+  var list = document.createElement("div");
+  list.className = "antibiotics-home-list";
+
+  homeMeds.forEach(function (m) {
+    var fullName = codeText(m.medicationCodeableConcept) || (m.medicationReference && m.medicationReference.display) || "Antibiotic";
+    var shortName = shortAntibioticName(fullName);
+    var periods = extractBoundsPeriods(m);
+    var intervals = periods.map(function (p) {
+      var startT = dateValue(p.startRaw);
+      var ongoing = !p.endRaw;
+      var endT = ongoing ? Math.max(startT, ongoingEndT) : Math.max(startT, dateValue(p.endRaw));
+      return {
+        fullName: fullName,
+        status: m.status || "",
+        startRaw: p.startRaw,
+        endRaw: p.endRaw,
+        startT: startT,
+        endT: endT,
+        ongoing: ongoing,
+        dose: p.dose
+      };
+    });
+
+    var chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "antibiotics-home-chip";
+
+    var labelText = shortName;
+    if (intervals.length) {
+      var first = intervals[0];
+      var since = formatAxisDate(first.startT);
+      if (since) labelText += " (since " + since + ")";
+    }
+    chip.textContent = labelText;
+
+    var row = {
+      label: shortName,
+      fullNames: [fullName],
+      intervals: intervals
+    };
+    attachHovercard(chip, function (card) {
+      buildDrugHovercard(card, row);
+    });
+    list.appendChild(chip);
+  });
+
+  section.appendChild(list);
+  container.appendChild(section);
+}
+
 function renderAntibioticTimeline(container, antibiotics, context) {
   hideAntibioticsHovercard();
   container.textContent = "";
@@ -1358,11 +1511,31 @@ function renderAntibioticTimeline(container, antibiotics, context) {
     return;
   }
 
+  var enc = findMostRecentInpatientEncounter(context && context.encounters);
+  var timelineMeds = [];
+  var homeMeds = [];
+  antibiotics.forEach(function (m) {
+    if (isHomeOrPreAdmissionMedication(m, enc)) {
+      homeMeds.push(m);
+    } else {
+      timelineMeds.push(m);
+    }
+  });
+
+  if (!timelineMeds.length) {
+    var noInpatient = document.createElement("p");
+    noInpatient.className = "muted";
+    noInpatient.textContent = "No inpatient antibiotics recorded.";
+    container.appendChild(noInpatient);
+    renderHomeAntimicrobials(container, homeMeds, resolveOngoingEndTime(homeMeds, context, 0));
+    return;
+  }
+
   var rawItems = [];
   var undatedNames = [];
   var minStartT = Infinity;
 
-  antibiotics.forEach(function (m) {
+  timelineMeds.forEach(function (m) {
     var fullName = codeText(m.medicationCodeableConcept) || (m.medicationReference && m.medicationReference.display) || "Antibiotic";
     var periods = extractBoundsPeriods(m);
     if (!periods.length) {
@@ -1395,10 +1568,11 @@ function renderAntibioticTimeline(container, antibiotics, context) {
       undatedOnly.textContent = "Undated: " + undatedNames.join(", ");
       container.appendChild(undatedOnly);
     }
+    renderHomeAntimicrobials(container, homeMeds, resolveOngoingEndTime(homeMeds, context, 0));
     return;
   }
 
-  var ongoingEndT = resolveOngoingEndTime(antibiotics, context, minStartT);
+  var ongoingEndT = resolveOngoingEndTime(timelineMeds, context, minStartT);
   var maxEndT = minStartT;
   var rowMap = {};
 
@@ -1443,8 +1617,8 @@ function renderAntibioticTimeline(container, antibiotics, context) {
   var axisMaxT = Math.max(maxEndT, axisMinT + 86400000);
 
   var W = 420;
-  var pad = { top: 14, right: 16, bottom: 30, left: 102 };
-  var rowH = 34;
+  var pad = { top: 14, right: 16, bottom: 30, left: 108 };
+  var rowH = 38;
   var barH = 16;
   var plotW = W - pad.left - pad.right;
   var plotH = Math.max(rows.length, 2) * rowH;
@@ -1527,23 +1701,38 @@ function renderAntibioticTimeline(container, antibiotics, context) {
   svg.appendChild(baseLine);
 
   // Y-axis antibiotic labels and treatment duration bars
+  var labelEls = [];
+  var labelX = pad.left - 8;
   rows.forEach(function (row, rowIdx) {
     var cy = pad.top + rowIdx * rowH + rowH / 2;
+    var lines = wrapAntibioticLabel(row.label);
 
     var yLabel = document.createElementNS(svgNS, "text");
     yLabel.setAttribute("class", "antibiotics-label");
-    yLabel.setAttribute("x", pad.left - 8);
-    yLabel.setAttribute("y", (cy + 3.5).toFixed(1));
+    yLabel.setAttribute("x", labelX);
     yLabel.setAttribute("text-anchor", "end");
     yLabel.setAttribute("font-size", "11");
     yLabel.setAttribute("font-weight", "600");
     yLabel.setAttribute("fill", "#1b2430");
     yLabel.setAttribute("aria-label", row.fullNames.join("; "));
-    yLabel.textContent = row.label;
+    if (lines.length === 1) {
+      yLabel.setAttribute("y", (cy + 3.5).toFixed(1));
+      yLabel.textContent = lines[0];
+    } else {
+      yLabel.setAttribute("y", (cy - 2.5).toFixed(1));
+      lines.forEach(function (line, lineIdx) {
+        var tspan = document.createElementNS(svgNS, "tspan");
+        tspan.setAttribute("x", labelX);
+        if (lineIdx > 0) tspan.setAttribute("dy", "11.5");
+        tspan.textContent = line;
+        yLabel.appendChild(tspan);
+      });
+    }
     attachHovercard(yLabel, function (card) {
       buildDrugHovercard(card, row);
     });
     svg.appendChild(yLabel);
+    labelEls.push(yLabel);
 
     row.intervals.forEach(function (iv) {
       var x1 = xOf(iv.startT);
@@ -1611,6 +1800,10 @@ function renderAntibioticTimeline(container, antibiotics, context) {
   });
 
   container.appendChild(svg);
+  var maxLabelWidth = pad.left - 12;
+  labelEls.forEach(function (yLabel) {
+    fitAntibioticLabel(yLabel, maxLabelWidth);
+  });
 
   var legend = document.createElement("div");
   legend.className = "chart-legend";
@@ -1625,6 +1818,8 @@ function renderAntibioticTimeline(container, antibiotics, context) {
     undatedNote.textContent = "No start date recorded: " + undatedNames.join(", ");
     container.appendChild(undatedNote);
   }
+
+  renderHomeAntimicrobials(container, homeMeds, ongoingEndT);
 }
 
 function renderReportList(container, reports, emptyText) {
