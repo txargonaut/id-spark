@@ -62,7 +62,7 @@ export function renderAllergies(allergies) {
   if (!allergies.length) {
     var empty = document.createElement("li");
     empty.className = "allergy-empty";
-    empty.textContent = "No known allergies recorded";
+    empty.textContent = "No allergies recorded";
     list.appendChild(empty);
     return;
   }
