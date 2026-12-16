@@ -42,7 +42,7 @@ I am an ABIM board-certified infectious disease physician licensed in the state 
     | Parameter | Value |
     | --- | --- |
     | iss | launch.smarthealthit.org/v/r4/sim/[launchOptions]/fhir |
-    | launch mode | Provider Standalone [2] |
+    | launch | Provider Standalone [2] |
     | scope | `launch/patient openid fhirUser user/Practitioner.read patient/Patient.read patient/AllergyIntolerance.read patient/Condition.read patient/MedicationRequest.read patient/Observation.read patient/DocumentReference.read patient/DocumentReference.write patient/DiagnosticReport.read patient/Encounter.read` |
     | redirect | `index.html`
 - The signing in user is pre-configured as Marcus Vance, MD (not a real person)
