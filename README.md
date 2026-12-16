@@ -34,8 +34,7 @@ I am an ABIM board-certified infectious disease physician licensed in the state 
     - Note: the synthetic patients are loaded daily at 7:00 AM Central Time via Google Cloud Scheduler
 5. Click **Approve**
 6. A clinical dashboard should display with patient demographics and allergies at the top.
-
-    |||
+    | Setting | Value |
     | --- | --- |
     | Sandbox | launch.smarthealthit.org |
     | Launch mode | Provider Standalone |
