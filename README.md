@@ -35,7 +35,7 @@ I am an ABIM board-certified infectious disease physician licensed in the state 
 5. Click **Approve**
 6. A clinical dashboard should display with patient demographics and allergies at the top.
 
-    | Launch Details ||
+    |||
     | --- | --- |
     | Sandbox | launch.smarthealthit.org |
     | Launch mode | Provider Standalone |
