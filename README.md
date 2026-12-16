@@ -125,6 +125,9 @@ Proxy endpoint and model can be configured in `js/config.js`.  The model default
 | `.nojekyll` | Serves the files as-is on GitHub Pages. |
 | `README.md` | Publishing instructions and how to sign in. |
 
+## Kill the Clipboard Initiative
+- Not applicable for this provider-facing application
+
 ## Acknowledgements
 
 Daniel Bach and William Laolagi for the **spark** of inspiration!
