@@ -54,7 +54,7 @@ I am an ABIM board-certified infectious disease physician licensed in the state 
 ## FHIR Data Retrieval and Use
 
 - The FHIR resources listed above (Overview) are retrieved using the JavaScript `fhirclient` returned by `FHIR.oauth2.ready()`.
-- Every clinical resource (Encounter, Condition, MedicationRequest, Observation, DiagnosticReport, DocumentReference) references the Patient resource via `subject.reference`.  
+- Every clinical resource (AllergyIntolerance, Encounter, Condition, MedicationRequest, Observation, DiagnosticReport, DocumentReference) references the Patient resource via `subject.reference`.  
 - Some MedicationRequest and Condition resources reference an Encounter via `encounter.reference` (i.e. inpatient medication orders and encounter diagnoses) while outpatient medications and chronic conditions do not reference an Encounter. 
 - In the synthetic test patients, all Observation and DiagnosticReport resources are connected to both Patient and Encounter to reflect the typical use case for this app.
 
