@@ -35,18 +35,19 @@ I am an ABIM board-certified infectious disease physician licensed in the state 
 5. Click **Approve**
 6. A clinical dashboard should display with patient demographics and allergies at the top.
 
-    | Setting | Value |
-    | --- | --- |
-    | Sandbox | launch.smarthealthit.org |
-    | Launch mode | Provider Standalone |
-
 ## Authorization Workflow
 - OAuth2 authorization is handled by the JavaScript `fhirclient` library as described here: https://docs.smarthealthit.org/client-js/
 - Launch options are configured in `js/launch.js` with option **2** designating a Provider Standalone launch mode.
+    | Parameter | Value |
+    | --- | --- |
+    | iss | launch.smarthealthit.org/v/r4/sim/[launchOptions]/fhir |
+    | launch mode | Provider Standalone [2] |
+    | scope | `launch/patient openid fhirUser user/Practitioner.read patient/Patient.read patient/AllergyIntolerance.read patient/Condition.read patient/MedicationRequest.read patient/Observation.read patient/DocumentReference.read patient/DocumentReference.write patient/DiagnosticReport.read patient/Encounter.read` |
+    | redirect | `index.html`
 - The signing in user is pre-configured as Marcus Vance, MD (not a real person)
 - Three available synthetic test patients are also preconfigured: Alexander Graham Bell, Alice Markham, Robert James Miller (no relation to any real or imagined individuals)
 - `FHIR.oauth2.authorize()` obtains the authorization endpoint and the token endpoint URLs using `.well-known/smart-configuration`, obtains an authorization code with requested scopes, and redirects to `index.html`
-- The app is identified by a generic client ID, which the sandbox does not validate.  A registered client secret is not required by this public sandbox.
+- The app is identified by a generic `clientId`, which the sandbox does not validate.  A registered client secret is not required by this public sandbox.
 - `FHIR.oauth2.ready()` exchanges the authorization code for an access token using the token endpoint, saves it in `sessionStorage`, and returns a client.
 
 ## FHIR Data Retrieval and Use
