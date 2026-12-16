@@ -38,6 +38,7 @@ I am an ABIM board-certified infectious disease physician licensed in the state 
 ## Authorization Workflow
 - OAuth2 authorization is handled by the JavaScript `fhirclient` library as described here: https://docs.smarthealthit.org/client-js/
 - Launch options are configured in `js/launch.js` with option **2** designating a Provider Standalone launch mode.
+    
     | Parameter | Value |
     | --- | --- |
     | iss | launch.smarthealthit.org/v/r4/sim/[launchOptions]/fhir |
