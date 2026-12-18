@@ -1217,33 +1217,14 @@ button {
 }
 
 .consult-labs-table td {
-  padding: 0.28rem 0.45rem;
-}
-
-.consult-table-input {
-  width: 100%;
-  font: inherit;
+  padding: 0.45rem 0.65rem;
   font-size: 0.88rem;
   color: var(--text);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  padding: 0.25rem 0.4rem;
+  background: #f1f5f9;
 }
 
 .consult-table-test {
   font-weight: 600;
-}
-
-.consult-table-input:hover {
-  border-color: var(--border);
-  background: #f8fafc;
-}
-
-.consult-table-input:focus {
-  outline: none;
-  border-color: var(--accent);
-  background: #ffffff;
 }
 
 .consult-dialog {

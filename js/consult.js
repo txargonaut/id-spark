@@ -167,48 +167,38 @@ function renderConsultSections(container, sections, onEdited) {
       table.appendChild(thead);
 
       var tbody = document.createElement("tbody");
-      var rowInputs = [];
-      (sec.rows || []).forEach(function (r) {
+      var rows = (sec.rows || []).map(function (r) {
+        return {
+          test: r.test || "",
+          result: r.result || "",
+          collected: r.collected || ""
+        };
+      });
+      rows.forEach(function (r) {
         var tr = document.createElement("tr");
 
         var tdTest = document.createElement("td");
-        var testInput = document.createElement("input");
-        testInput.type = "text";
-        testInput.className = "consult-table-input consult-table-test";
-        testInput.value = r.test || "";
-        testInput.setAttribute("aria-label", "Lab test name");
-        testInput.addEventListener("input", onEdited);
-        tdTest.appendChild(testInput);
+        tdTest.className = "consult-table-test";
+        tdTest.textContent = r.test;
 
         var tdRes = document.createElement("td");
-        var resInput = document.createElement("input");
-        resInput.type = "text";
-        resInput.className = "consult-table-input consult-table-result";
-        resInput.value = r.result || "";
-        resInput.setAttribute("aria-label", (r.test || "Lab") + " result");
-        resInput.addEventListener("input", onEdited);
-        tdRes.appendChild(resInput);
+        tdRes.className = "consult-table-result";
+        tdRes.textContent = r.result;
 
         var tdCol = document.createElement("td");
-        var colInput = document.createElement("input");
-        colInput.type = "text";
-        colInput.className = "consult-table-input consult-table-collected";
-        colInput.value = r.collected || "";
-        colInput.setAttribute("aria-label", (r.test || "Lab") + " collected date");
-        colInput.addEventListener("input", onEdited);
-        tdCol.appendChild(colInput);
+        tdCol.className = "consult-table-collected";
+        tdCol.textContent = r.collected;
 
         tr.appendChild(tdTest);
         tr.appendChild(tdRes);
         tr.appendChild(tdCol);
         tbody.appendChild(tr);
-        rowInputs.push({ testInput: testInput, resInput: resInput, colInput: colInput });
       });
 
       table.appendChild(tbody);
       tableWrap.appendChild(table);
       card.appendChild(tableWrap);
-      record.rowInputs = rowInputs;
+      record.rows = rows;
     } else if (sec.id === "id-problem-list") {
       var richEl = document.createElement("div");
       richEl.className = "consult-textarea consult-richtext";
@@ -281,13 +271,7 @@ function collectCurrentSections(sectionRecords) {
         kind: rec.kind,
         title: rec.title,
         columns: rec.columns,
-        rows: rec.rowInputs.map(function (ri) {
-          return {
-            test: ri.testInput.value,
-            result: ri.resInput.value,
-            collected: ri.colInput.value
-          };
-        })
+        rows: rec.rows
       };
     }
     if (rec.richEditor) {
