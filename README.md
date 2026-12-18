@@ -75,7 +75,7 @@ Missing data is handled by `js/render.js` and reports **Not recorded** to the us
 | Imaging | Displays the `conclusion` from `DiagnosticReport` resources with `category = RAD` |
 | Microbiology | Displays the `conclusion` from `DiagnosticReport` resources with `category = MB` |
 | Pathology | Displays the `conclusion` from `DiagnosticReport` resources with `category in [CP, SP]` |
-| Antibiotics | Filters the active medications to antibiotics only.  The `MedicationRequest` FHIR resource does not contain a therapeutic class attribute, so the RxNorm code is passed to the RxNav API endpoint at https://rxnav.nlm.nih.gov/REST/rxclass/class/byRxcui.json to obtain the ATC therapeutic class code for filtering. |
+| Antibiotics | Filters medications (active and inactive) to antibiotics only.  The `MedicationRequest` FHIR resource does not contain a therapeutic class attribute, so the RxNorm code is passed to the RxNav API endpoint at https://rxnav.nlm.nih.gov/REST/rxclass/class/byRxcui.json to obtain the ATC therapeutic class code for filtering. |
 
 ### LLM Output
 Proxy endpoint and model can be configured in `js/config.js`.  The model default is `gemini-3.8-flash`.
