@@ -87,8 +87,7 @@ Proxy endpoint and model can be configured in `js/config.js`.  The model default
 ### Note Writer
 - Clicking **Generate Draft Consult** opens a draft ID consult note for editing
 - All fields are editable except patient demographics, vitals, and labs
-- The recommendations field is intentionally left blank, as this is the most critical part of the professional service
-- Output options
+- The recommendations field is intentionally left blank, as this represents medical decision making
     - **Copy Final Output**: copies to clipboard with HTML and table formatting preserved
     - **Save Draft Note to EHR**: saves the note as plain text with `docStatus = preliminary`. A clinical user would see the note as appearing in "draft" mode in the EHR application.
 
