@@ -1005,7 +1005,7 @@ function renderDiagnosticCategory(containerId, reports, categories, emptyText) {
   }).sort(function (a, b) {
     return dateValue(b.effectiveDateTime || b.issued) - dateValue(a.effectiveDateTime || a.issued);
   });
-  renderReportList(container, filtered, emptyText);
+  renderReportList(container, filtered, emptyText, { enablePresentedFormDialog: true });
 }
 
 export function renderImaging(reports) {
@@ -1822,7 +1822,53 @@ function renderAntibioticTimeline(container, antibiotics, context) {
   renderHomeAntimicrobials(container, homeMeds, ongoingEndT);
 }
 
-function renderReportList(container, reports, emptyText) {
+function extractPresentedFormText(report) {
+  if (!report || !Array.isArray(report.presentedForm)) return "";
+  return report.presentedForm.map(function (pf) {
+    if (!pf || !pf.data) return "";
+    if (pf.contentType && pf.contentType.toLowerCase().indexOf("text/") !== 0) return "";
+    return decodeBase64Utf8(pf.data).trim();
+  }).filter(Boolean).join("\n\n");
+}
+
+var reportDialogInitialized = false;
+
+function openReportDialog(title, dateStr, reportText) {
+  var dialog = document.getElementById("report-dialog");
+  var titleEl = document.getElementById("report-dialog-title");
+  var dateEl = document.getElementById("report-dialog-date");
+  var bodyEl = document.getElementById("report-dialog-body");
+  var closeBtn = document.getElementById("report-dialog-close");
+  var closeXBtn = document.getElementById("report-dialog-close-x");
+  if (!dialog || !titleEl || !dateEl || !bodyEl) return;
+
+  if (!reportDialogInitialized) {
+    reportDialogInitialized = true;
+    var closeDialog = function () {
+      if (dialog.open) dialog.close();
+    };
+    if (closeBtn) closeBtn.addEventListener("click", closeDialog);
+    if (closeXBtn) closeXBtn.addEventListener("click", closeDialog);
+    dialog.addEventListener("click", function (event) {
+      if (event.target === dialog && dialog.open) {
+        dialog.close();
+      }
+    });
+  }
+
+  titleEl.textContent = title || "Diagnostic Report";
+  var formattedDate = formatDateTime(dateStr);
+  dateEl.textContent = formattedDate;
+  dateEl.hidden = !formattedDate;
+  bodyEl.textContent = reportText;
+  bodyEl.scrollTop = 0;
+
+  if (typeof dialog.showModal === "function") {
+    if (!dialog.open) dialog.showModal();
+  }
+}
+
+function renderReportList(container, reports, emptyText, options) {
   container.textContent = "";
   if (!reports.length) {
     var empty = document.createElement("p");
@@ -1831,25 +1877,41 @@ function renderReportList(container, reports, emptyText) {
     container.appendChild(empty);
     return;
   }
+  var enableDialog = Boolean(options && options.enablePresentedFormDialog);
   reports.forEach(function (r) {
+    var title = codeText(r.code) || "Diagnostic Report";
+    var dateStr = r.effectiveDateTime || r.issued;
+    var fullReportText = enableDialog ? extractPresentedFormText(r) : "";
     appendReportRow(
       container,
-      codeText(r.code) || "Diagnostic Report",
-      r.effectiveDateTime || r.issued,
-      r.conclusion || (r.status ? "Status: " + r.status : "No conclusion recorded.")
+      title,
+      dateStr,
+      r.conclusion || (r.status ? "Status: " + r.status : "No conclusion recorded."),
+      fullReportText
+        ? function () { openReportDialog(title, dateStr, fullReportText); }
+        : null
     );
   });
 }
 
-function appendReportRow(container, title, dateStr, conclusion) {
+function appendReportRow(container, title, dateStr, conclusion, onTitleClick) {
   var item = document.createElement("div");
   item.className = "report-item";
 
   var head = document.createElement("div");
   head.className = "report-head";
-  var nameEl = document.createElement("span");
-  nameEl.className = "report-name";
-  nameEl.textContent = title;
+  var nameEl;
+  if (typeof onTitleClick === "function") {
+    nameEl = document.createElement("button");
+    nameEl.type = "button";
+    nameEl.className = "report-link";
+    nameEl.textContent = title;
+    nameEl.addEventListener("click", onTitleClick);
+  } else {
+    nameEl = document.createElement("span");
+    nameEl.className = "report-name";
+    nameEl.textContent = title;
+  }
   var dateEl = document.createElement("span");
   dateEl.className = "report-date";
   dateEl.textContent = formatDateTime(dateStr);
