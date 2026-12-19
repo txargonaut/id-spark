@@ -875,6 +875,17 @@ export function renderWbcCurve(observations) {
   holder.appendChild(legend);
 }
 
+function extractObservationId(ref) {
+  if (!ref) return "";
+  var trimmed = String(ref).trim();
+  if (!trimmed) return "";
+  var match = trimmed.match(/(?:^|\/)Observation\/([^/?#]+)$/);
+  if (match) return match[1];
+  if (trimmed.indexOf("urn:uuid:") === 0) return trimmed.slice(9);
+  if (trimmed.indexOf("/") === -1) return trimmed;
+  return "";
+}
+
 function collectMicrobiologyObservationRefs(reports) {
   var refs = {};
   var ids = {};
@@ -885,17 +896,34 @@ function collectMicrobiologyObservationRefs(reports) {
       var ref = String(item.reference).trim();
       if (!ref) return;
       refs[ref] = true;
-      var match = ref.match(/(?:^|\/)Observation\/([^/?#]+)$/);
-      if (match) {
-        ids[match[1]] = true;
-      } else if (ref.indexOf("urn:uuid:") === 0) {
-        ids[ref.slice(9)] = true;
-      } else if (ref.indexOf("/") === -1) {
-        ids[ref] = true;
-      }
+      var id = extractObservationId(ref);
+      if (id) ids[id] = true;
     });
   });
   return { refs: refs, ids: ids };
+}
+
+function buildObservationById(observations) {
+  var map = {};
+  (observations || []).forEach(function (o) {
+    if (!o || !o.id) return;
+    var id = String(o.id).trim();
+    if (id) map[id] = o;
+  });
+  return map;
+}
+
+function getMicrobiologyReportResults(report, obsById) {
+  var results = [];
+  (report.result || []).forEach(function (item) {
+    if (!item || !item.reference) return;
+    var id = extractObservationId(item.reference);
+    var obs = id ? obsById[id] : null;
+    if (!obs) return;
+    var text = (obs.valueCodeableConcept && obs.valueCodeableConcept.text) || formatObsValue(obs);
+    if (text && text !== "—") results.push(text);
+  });
+  return results;
 }
 
 function isReferencedObservation(obs, refLookup) {
@@ -976,7 +1004,17 @@ export function renderMicrobiology(reports, observations) {
     .sort(function (a, b) { return dateValue(b.effectiveDateTime || b.issued) - dateValue(a.effectiveDateTime || a.issued); });
 
   if (mbReports.length) {
-    renderReportList(container, mbReports, "No microbiology results recorded.");
+    container.textContent = "";
+    var obsById = buildObservationById(observations);
+    mbReports.forEach(function (r) {
+      var title = codeText(r.code) || "Diagnostic Report";
+      var dateStr = r.effectiveDateTime || r.issued;
+      var results = getMicrobiologyReportResults(r, obsById);
+      var bodyText = results.length
+        ? results
+        : (r.conclusion || (r.status ? "Status: " + r.status : "No conclusion recorded."));
+      appendReportRow(container, title, dateStr, bodyText);
+    });
     return;
   }
 
@@ -1918,11 +1956,13 @@ function appendReportRow(container, title, dateStr, conclusion, onTitleClick) {
   head.appendChild(nameEl);
   head.appendChild(dateEl);
 
-  var body = document.createElement("p");
-  body.className = "report-conclusion";
-  body.textContent = conclusion;
-
   item.appendChild(head);
-  item.appendChild(body);
+  var lines = Array.isArray(conclusion) ? conclusion : [conclusion];
+  lines.forEach(function (line) {
+    var body = document.createElement("p");
+    body.className = "report-conclusion";
+    body.textContent = line;
+    item.appendChild(body);
+  });
   container.appendChild(item);
 }

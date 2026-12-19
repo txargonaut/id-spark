@@ -73,7 +73,7 @@ Missing data is handled by `js/render.js` and reports **Not recorded** to the us
 | WBC Count | Presents a time series of the WBC count `Observation` resource (LOINC in `[6690-2, 26464-8, 804-5, 33256-9]`) |
 | Most Recent Labs | Returns a table of `Observation` resources with `category` of `laboratory` not linked to a microbiology `DiagnosticReport` (i.e. `category != MB`) |
 | Imaging | Displays the `conclusion` from `DiagnosticReport` resources with `category = RAD` |
-| Microbiology | Displays the `conclusion` from `DiagnosticReport` resources with `category = MB` |
+| Microbiology | Displays the `valueCodeableConcept.text` results from `Observation` resources linked via `result` on `DiagnosticReport` resources with `category = MB` |
 | Pathology | Displays the `conclusion` from `DiagnosticReport` resources with `category in [CP, SP]` |
 | Antibiotics | Filters medications (active and inactive) to antibiotics only.  The `MedicationRequest` FHIR resource does not contain a therapeutic class attribute, so the RxNorm code is passed to the RxNav API endpoint at https://rxnav.nlm.nih.gov/REST/rxclass/class/byRxcui.json to obtain the ATC therapeutic class code for filtering. |
 
